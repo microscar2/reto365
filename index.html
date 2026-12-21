@@ -1,0 +1,1233 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reto 365 — Vista Previa Interior</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Fuente Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    /* Scrollbar discreta para paneles internos */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.6);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(51, 65, 85, 0.9);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(52, 211, 153, 0.6);
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+
+  <!-- Contenedor de Toasts emergentes -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- CABECERA PRINCIPAL -->
+  <header class="sticky top-0 z-40 border-b border-slate-800/80 bg-slate-950/90 backdrop-blur-md">
+    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div class="flex h-16 items-center justify-between gap-3">
+        <!-- Logo y Título -->
+        <div class="flex items-center gap-3">
+          <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-400 to-lime-400 text-slate-950 shadow-lg shadow-emerald-500/20">
+            <i data-lucide="flame" class="h-5 w-5"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white">Reto 365</h1>
+              <span class="hidden sm:inline-flex items-center rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
+                1 Año Deportivo
+              </span>
+            </div>
+            <p class="text-[11px] text-slate-400 hidden sm:block">Seguimiento diario • Fuerza, Cardio y Flexibilidad</p>
+          </div>
+        </div>
+
+        <!-- Esquina superior derecha: Indicador Modo Vista Previa + Campana -->
+        <div class="flex items-center gap-2 sm:gap-3">
+          <div class="flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-900/90 px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-medium text-slate-300">
+            <span class="h-2 w-2 rounded-full bg-lime-400 animate-pulse"></span>
+            <span class="truncate">Modo Vista Previa (Sin usuario)</span>
+          </div>
+
+          <!-- Botón y desplegable de notificaciones -->
+          <div class="relative" id="notifWrapper">
+            <button id="notifBellBtn" type="button" aria-label="Notificaciones" class="relative flex h-9 w-9 items-center justify-center rounded-xl border border-slate-800 bg-slate-900 text-slate-300 hover:border-emerald-500/40 hover:text-emerald-300 transition">
+              <i data-lucide="bell" class="h-4 w-4"></i>
+              <span id="notifBadge" class="absolute -top-1 -right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-slate-700 px-1 text-[10px] font-bold text-slate-200 ring-2 ring-slate-950">0</span>
+            </button>
+
+            <!-- Desplegable de avisos -->
+            <div id="notifDropdown" class="hidden absolute right-0 mt-2 w-80 max-w-[90vw] origin-top-right rounded-2xl border border-slate-800 bg-slate-900 shadow-2xl shadow-black/60 z-50 overflow-hidden">
+              <div class="flex items-center justify-between border-b border-slate-800 px-4 py-3">
+                <span class="text-xs font-bold text-white flex items-center gap-1.5">
+                  <i data-lucide="bell-ring" class="h-3.5 w-3.5 text-emerald-400"></i>
+                  Avisos del reto
+                </span>
+                <button id="markAllReadBtn" type="button" class="text-[11px] font-medium text-emerald-400 hover:text-emerald-300 transition">
+                  Marcar leídos
+                </button>
+              </div>
+              <div id="notifList" class="max-h-64 overflow-y-auto divide-y divide-slate-800/70">
+                <div class="px-4 py-6 text-center">
+                  <i data-lucide="inbox" class="h-6 w-6 text-slate-600 mx-auto mb-2"></i>
+                  <p class="text-xs text-slate-400">No hay avisos todavía</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- CONTENIDO PRINCIPAL -->
+  <main class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Navegación principal por pestañas -->
+    <nav class="flex flex-wrap items-center gap-2 border-b border-slate-800/80 pb-3" aria-label="Navegación principal">
+      <button type="button" data-tab="progress" class="tab-btn rounded-xl bg-emerald-500/15 border border-emerald-500/40 px-4 py-2 text-xs sm:text-sm font-semibold text-emerald-300 transition flex items-center gap-2">
+        <i data-lucide="flame" class="h-4 w-4"></i> Mi Progreso
+      </button>
+      <button type="button" data-tab="ranking" class="tab-btn rounded-xl bg-slate-900 border border-slate-800 px-4 py-2 text-xs sm:text-sm font-medium text-slate-400 hover:text-slate-200 hover:border-slate-700 transition flex items-center gap-2">
+        <i data-lucide="trophy" class="h-4 w-4"></i> Rankings
+      </button>
+      <button type="button" data-tab="calendar" class="tab-btn rounded-xl bg-slate-900 border border-slate-800 px-4 py-2 text-xs sm:text-sm font-medium text-slate-400 hover:text-slate-200 hover:border-slate-700 transition flex items-center gap-2">
+        <i data-lucide="calendar-days" class="h-4 w-4"></i> Calendario
+      </button>
+      <button type="button" data-tab="feed" class="tab-btn rounded-xl bg-slate-900 border border-slate-800 px-4 py-2 text-xs sm:text-sm font-medium text-slate-400 hover:text-slate-200 hover:border-slate-700 transition flex items-center gap-2">
+        <i data-lucide="zap" class="h-4 w-4"></i> Actividad del Grupo
+      </button>
+
+      <!-- Botón opcional para reiniciar la prueba vacía -->
+      <button id="resetDemoBtn" type="button" class="ml-auto rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-1.5 text-[11px] font-medium text-slate-400 hover:border-rose-500/40 hover:text-rose-300 transition flex items-center gap-1.5" title="Vaciar todos los datos de prueba">
+        <i data-lucide="rotate-ccw" class="h-3.5 w-3.5"></i>
+        <span class="hidden sm:inline">Reiniciar vista vacía</span>
+      </button>
+    </nav>
+
+    <!-- ==========================================
+         PESTAÑA 1: MI PROGRESO (Activa al cargar)
+         ========================================== -->
+    <section id="tab-progress" class="tab-panel space-y-6">
+      <!-- Tarjetas de KPIs -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- Racha actual -->
+        <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-5 flex items-center justify-between">
+          <div>
+            <p class="text-xs font-medium text-slate-400">Racha actual</p>
+            <p class="mt-1 text-2xl font-extrabold text-white"><span id="kpiStreak">0</span> <span class="text-sm font-semibold text-slate-400">días</span></p>
+          </div>
+          <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400">
+            <i data-lucide="flame" class="h-5 w-5"></i>
+          </div>
+        </div>
+
+        <!-- Días activos -->
+        <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-5 flex items-center justify-between">
+          <div>
+            <p class="text-xs font-medium text-slate-400">Días activos</p>
+            <p class="mt-1 text-2xl font-extrabold text-white"><span id="kpiActiveDays">0</span> <span class="text-sm font-semibold text-slate-500">/ 365</span></p>
+          </div>
+          <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400">
+            <i data-lucide="calendar-check" class="h-5 w-5"></i>
+          </div>
+        </div>
+
+        <!-- Minutos totales -->
+        <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-5 flex items-center justify-between">
+          <div>
+            <p class="text-xs font-medium text-slate-400">Minutos totales</p>
+            <p class="mt-1 text-2xl font-extrabold text-white"><span id="kpiTotalMinutes">0</span> <span class="text-sm font-semibold text-slate-400">min</span></p>
+          </div>
+          <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-lime-500/10 border border-lime-500/20 text-lime-400">
+            <i data-lucide="timer" class="h-5 w-5"></i>
+          </div>
+        </div>
+
+        <!-- Barra de progreso anual -->
+        <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-5 flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <p class="text-xs font-medium text-slate-400">Progreso anual</p>
+            <span id="kpiProgressPct" class="text-sm font-extrabold text-emerald-400">0%</span>
+          </div>
+          <div class="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-slate-800">
+            <div id="kpiProgressBar" class="h-full rounded-full bg-gradient-to-r from-emerald-400 to-lime-400 transition-all duration-500" style="width: 0%"></div>
+          </div>
+          <p class="mt-2 text-[11px] text-slate-500">Objetivo: 365 días completados</p>
+        </div>
+      </div>
+
+      <!-- Formulario de registro + Mapa de 28 días -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Formulario rápido -->
+        <div class="lg:col-span-5 rounded-2xl border border-slate-800 bg-slate-900/80 p-5 sm:p-6">
+          <div class="mb-4">
+            <h2 class="text-base font-bold text-white flex items-center gap-2">
+              <i data-lucide="plus-circle" class="h-4 w-4 text-emerald-400"></i>
+              Registrar actividad
+            </h2>
+            <p class="text-xs text-slate-400 mt-0.5">Prueba a añadir un entrenamiento para ver cómo cobran vida las estadísticas.</p>
+          </div>
+
+          <form id="workoutForm" class="space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="wDate" class="block text-[11px] font-semibold text-slate-300 mb-1">Fecha</label>
+                <input type="date" id="wDate" required class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20" />
+              </div>
+              <div>
+                <label for="wModality" class="block text-[11px] font-semibold text-slate-300 mb-1">Modalidad</label>
+                <select id="wModality" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20">
+                  <option value="Fuerza">Fuerza</option>
+                  <option value="Resistencia / Cardio">Resistencia / Cardio</option>
+                  <option value="Flexibilidad">Flexibilidad</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label for="wSport" class="block text-[11px] font-semibold text-slate-300 mb-1">Tipo de deporte</label>
+              <select id="wSport" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"></select>
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label for="wMinutes" class="block text-[11px] font-semibold text-slate-300">Duración (minutos)</label>
+                <div class="flex items-center gap-1">
+                  <button type="button" data-add-min="15" class="quick-min-btn rounded-lg border border-slate-700 bg-slate-800 px-2 py-0.5 text-[10px] font-semibold text-slate-200 hover:border-emerald-500/50 hover:text-emerald-300 transition">+15</button>
+                  <button type="button" data-add-min="30" class="quick-min-btn rounded-lg border border-slate-700 bg-slate-800 px-2 py-0.5 text-[10px] font-semibold text-slate-200 hover:border-emerald-500/50 hover:text-emerald-300 transition">+30</button>
+                  <button type="button" data-add-min="45" class="quick-min-btn rounded-lg border border-slate-700 bg-slate-800 px-2 py-0.5 text-[10px] font-semibold text-slate-200 hover:border-emerald-500/50 hover:text-emerald-300 transition">+45</button>
+                  <button type="button" data-add-min="60" class="quick-min-btn rounded-lg border border-slate-700 bg-slate-800 px-2 py-0.5 text-[10px] font-semibold text-slate-200 hover:border-emerald-500/50 hover:text-emerald-300 transition">+60</button>
+                </div>
+              </div>
+              <input type="number" id="wMinutes" min="1" max="600" placeholder="Ej: 45" required class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20" />
+            </div>
+
+            <div>
+              <label for="wNote" class="block text-[11px] font-semibold text-slate-300 mb-1">Nota opcional</label>
+              <textarea id="wNote" rows="2" maxlength="240" placeholder="¿Cómo te has sentido? Ejercicios clave, ritmo..." class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 resize-none"></textarea>
+            </div>
+
+            <button type="submit" class="w-full rounded-xl bg-gradient-to-r from-emerald-500 to-lime-400 px-4 py-2.5 text-xs font-bold text-slate-950 shadow-lg shadow-emerald-500/20 hover:brightness-110 transition flex items-center justify-center gap-2">
+              <i data-lucide="check" class="h-4 w-4"></i>
+              Guardar entrenamiento
+            </button>
+          </form>
+        </div>
+
+        <!-- Columna derecha: Mapa 28 días + Lista reciente -->
+        <div class="lg:col-span-7 space-y-6">
+          <!-- Mapa visual de los últimos 28 días -->
+          <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-5 sm:p-6">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+              <div>
+                <h2 class="text-base font-bold text-white flex items-center gap-2">
+                  <i data-lucide="layout-grid" class="h-4 w-4 text-lime-400"></i>
+                  Últimos 28 días
+                </h2>
+                <p class="text-xs text-slate-400 mt-0.5">Mapa de constancia diaria en tu reto.</p>
+              </div>
+              <div class="flex items-center gap-3 text-[11px] text-slate-400">
+                <span class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-sm bg-slate-800 border border-slate-700"></span> Sin registro</span>
+                <span class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-sm bg-emerald-400"></span> Activo</span>
+              </div>
+            </div>
+            <div id="heatmapGrid" class="grid grid-cols-7 gap-2">
+              <!-- Se genera por JS -->
+            </div>
+          </div>
+
+          <!-- Lista de entrenamientos recientes -->
+          <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-5 sm:p-6">
+            <h2 class="text-base font-bold text-white flex items-center gap-2 mb-4">
+              <i data-lucide="list" class="h-4 w-4 text-emerald-400"></i>
+              Mis entrenamientos recientes
+            </h2>
+            <div id="recentWorkoutsList" class="space-y-2.5">
+              <!-- Estado vacío inicial -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         PESTAÑA 2: RANKINGS
+         ========================================== -->
+    <section id="tab-ranking" class="tab-panel hidden space-y-6">
+      <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-5 sm:p-6 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <h2 class="text-lg font-bold text-white flex items-center gap-2">
+              <i data-lucide="trophy" class="h-5 w-5 text-lime-400"></i>
+              Clasificación del Reto
+            </h2>
+            <p class="text-xs text-slate-400 mt-0.5">Alterna entre el ranking general y las 3 modalidades deportivas.</p>
+          </div>
+          <!-- Sub-pestañas de rankings -->
+          <div class="flex flex-wrap items-center gap-1.5 bg-slate-950/70 p-1 rounded-xl border border-slate-800">
+            <button type="button" data-rank="ALL" class="rank-tab-btn rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-3 py-1.5 text-xs font-semibold transition">General (Total)</button>
+            <button type="button" data-rank="Fuerza" class="rank-tab-btn rounded-lg text-slate-400 border border-transparent hover:text-slate-200 px-3 py-1.5 text-xs font-medium transition">Fuerza</button>
+            <button type="button" data-rank="Resistencia / Cardio" class="rank-tab-btn rounded-lg text-slate-400 border border-transparent hover:text-slate-200 px-3 py-1.5 text-xs font-medium transition">Resistencia / Cardio</button>
+            <button type="button" data-rank="Flexibilidad" class="rank-tab-btn rounded-lg text-slate-400 border border-transparent hover:text-slate-200 px-3 py-1.5 text-xs font-medium transition">Flexibilidad</button>
+          </div>
+        </div>
+
+        <!-- Tabla clasificatoria -->
+        <div class="overflow-x-auto rounded-xl border border-slate-800 bg-slate-950/50">
+          <table class="w-full text-left text-xs">
+            <thead class="border-b border-slate-800 bg-slate-900/90 text-[11px] uppercase tracking-wider text-slate-400">
+              <tr>
+                <th class="px-4 py-3 font-semibold w-14">Pos.</th>
+                <th class="px-4 py-3 font-semibold">Participante</th>
+                <th class="px-4 py-3 font-semibold text-right">Días activos</th>
+                <th class="px-4 py-3 font-semibold text-right">Sesiones</th>
+                <th class="px-4 py-3 font-semibold text-right">Minutos totales</th>
+              </tr>
+            </thead>
+            <tbody id="rankingTableBody" class="divide-y divide-slate-800/70">
+              <!-- Se genera por JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Gráfico apilado Chart.js -->
+      <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-5 sm:p-6">
+        <div class="mb-4">
+          <h3 class="text-base font-bold text-white flex items-center gap-2">
+            <i data-lucide="bar-chart-3" class="h-4 w-4 text-emerald-400"></i>
+            Minutos por modalidad
+          </h3>
+          <p class="text-xs text-slate-400 mt-0.5">Comparativa acumulada de Fuerza, Resistencia / Cardio y Flexibilidad.</p>
+        </div>
+        <div class="relative h-64 sm:h-72 w-full">
+          <canvas id="minutesChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         PESTAÑA 3: CALENDARIO Y COMENTARIOS
+         ========================================== -->
+    <section id="tab-calendar" class="tab-panel hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Calendario mensual -->
+        <div class="lg:col-span-7 xl:col-span-8 rounded-2xl border border-slate-800 bg-slate-900/80 p-5 sm:p-6">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-5">
+            <div>
+              <h2 class="text-lg font-bold text-white flex items-center gap-2">
+                <i data-lucide="calendar-days" class="h-5 w-5 text-emerald-400"></i>
+                Calendario de entrenamientos
+              </h2>
+              <p class="text-xs text-slate-400 mt-0.5">Haz clic en cualquier día para revisar actividades y añadir comentarios.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <label for="calendarUserSelect" class="text-xs font-medium text-slate-400 shrink-0">Ver:</label>
+              <select id="calendarUserSelect" class="rounded-xl border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs font-semibold text-slate-200 focus:border-emerald-500 focus:outline-none">
+                <option value="demo-user">Participante de prueba (Tú)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Controles de navegación de mes -->
+          <div class="flex items-center justify-between gap-3 mb-4 rounded-xl border border-slate-800 bg-slate-950/70 px-3 py-2">
+            <button id="calPrevMonthBtn" type="button" class="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-800 bg-slate-900 text-slate-300 hover:border-emerald-500/40 hover:text-emerald-300 transition" title="Mes anterior">
+              <i data-lucide="chevron-left" class="h-4 w-4"></i>
+            </button>
+            <div class="flex items-center gap-3">
+              <h3 id="calMonthTitle" class="text-sm sm:text-base font-bold text-white capitalize"></h3>
+              <button id="calTodayBtn" type="button" class="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-300 hover:bg-emerald-500/20 transition">
+                Hoy
+              </button>
+            </div>
+            <button id="calNextMonthBtn" type="button" class="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-800 bg-slate-900 text-slate-300 hover:border-emerald-500/40 hover:text-emerald-300 transition" title="Mes siguiente">
+              <i data-lucide="chevron-right" class="h-4 w-4"></i>
+            </button>
+          </div>
+
+          <!-- Cabecera días -->
+          <div class="grid grid-cols-7 gap-1.5 mb-2 text-center text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+            <div>Lun</div>
+            <div>Mar</div>
+            <div>Mié</div>
+            <div>Jue</div>
+            <div>Vie</div>
+            <div>Sáb</div>
+            <div>Dom</div>
+          </div>
+
+          <!-- Cuadrícula de días -->
+          <div id="calendarGrid" class="grid grid-cols-7 gap-1.5 sm:gap-2"></div>
+
+          <!-- Leyenda -->
+          <div class="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-slate-800/80 pt-4 text-[11px] text-slate-400">
+            <span class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-amber-400"></span> Fuerza</span>
+            <span class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-emerald-400"></span> Resistencia / Cardio</span>
+            <span class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-purple-400"></span> Flexibilidad</span>
+            <span class="flex items-center gap-1.5"><i data-lucide="message-square" class="h-3 w-3 text-lime-400"></i> Comentarios</span>
+          </div>
+        </div>
+
+        <!-- Panel lateral/inferior de detalle y comentarios -->
+        <div class="lg:col-span-5 xl:col-span-4 rounded-2xl border border-slate-800 bg-slate-900/80 p-5 sm:p-6 space-y-5">
+          <div class="border-b border-slate-800 pb-3">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-emerald-400">Detalle del día</p>
+            <h3 id="calSelectedDateTitle" class="text-base sm:text-lg font-bold text-white mt-0.5">—</h3>
+            <p class="text-xs text-slate-400 mt-0.5">Participante de prueba (Tú)</p>
+          </div>
+
+          <!-- Actividades del día -->
+          <div>
+            <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2.5 flex items-center gap-1.5">
+              <i data-lucide="dumbbell" class="h-3.5 w-3.5 text-emerald-400"></i>
+              Actividades del día
+            </h4>
+            <div id="calDayWorkoutsList" class="space-y-2"></div>
+          </div>
+
+          <!-- Formulario de comentario -->
+          <form id="calCommentForm" class="space-y-3 border-t border-slate-800 pt-4">
+            <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+              <i data-lucide="square-pen" class="h-3.5 w-3.5 text-lime-400"></i>
+              Añadir comentario
+            </h4>
+            <div>
+              <label for="calCommentVisibility" class="block text-[11px] font-medium text-slate-400 mb-1">Visibilidad</label>
+              <select id="calCommentVisibility" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20">
+                <option value="private">🔒 Solo para mí</option>
+                <option value="public">🌍 Para el resto del grupo</option>
+              </select>
+            </div>
+            <div>
+              <textarea id="calCommentText" rows="3" maxlength="400" placeholder="Escribe un comentario sobre este día..." required class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-xs text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 resize-none"></textarea>
+            </div>
+            <button type="submit" class="w-full rounded-xl bg-gradient-to-r from-emerald-500 to-lime-400 px-4 py-2.5 text-xs font-bold text-slate-950 shadow-lg shadow-emerald-500/20 hover:brightness-110 transition">
+              Guardar comentario
+            </button>
+          </form>
+
+          <!-- Lista de comentarios -->
+          <div class="border-t border-slate-800 pt-4">
+            <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2.5 flex items-center gap-1.5">
+              <i data-lucide="messages-square" class="h-3.5 w-3.5 text-lime-400"></i>
+              Comentarios (<span id="calDayCommentsCount">0</span>)
+            </h4>
+            <div id="calDayCommentsList" class="space-y-2.5 max-h-64 overflow-y-auto pr-1"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         PESTAÑA 4: ACTIVIDAD DEL GRUPO
+         ========================================== -->
+    <section id="tab-feed" class="tab-panel hidden space-y-6">
+      <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-5 sm:p-6 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <h2 class="text-lg font-bold text-white flex items-center gap-2">
+              <i data-lucide="zap" class="h-5 w-5 text-emerald-400"></i>
+              Actividad del Grupo
+            </h2>
+            <p class="text-xs text-slate-400 mt-0.5">Feed en tiempo real de las sesiones y avisos compartidos.</p>
+          </div>
+          <!-- Filtro por modalidad -->
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" data-feed-filter="ALL" class="feed-filter-btn rounded-xl bg-emerald-500/20 border border-emerald-500/30 px-3 py-1.5 text-xs font-semibold text-emerald-300 transition">Todas</button>
+            <button type="button" data-feed-filter="Fuerza" class="feed-filter-btn rounded-xl bg-slate-950 border border-slate-800 px-3 py-1.5 text-xs font-medium text-slate-400 hover:text-slate-200 transition">Fuerza</button>
+            <button type="button" data-feed-filter="Resistencia / Cardio" class="feed-filter-btn rounded-xl bg-slate-950 border border-slate-800 px-3 py-1.5 text-xs font-medium text-slate-400 hover:text-slate-200 transition">Resistencia / Cardio</button>
+            <button type="button" data-feed-filter="Flexibilidad" class="feed-filter-btn rounded-xl bg-slate-950 border border-slate-800 px-3 py-1.5 text-xs font-medium text-slate-400 hover:text-slate-200 transition">Flexibilidad</button>
+          </div>
+        </div>
+
+        <div id="groupFeedList" class="space-y-3">
+          <!-- Estado vacío inicial -->
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // =========================================================================
+    // CONSTANTES Y CONFIGURACIÓN
+    // =========================================================================
+    const STORAGE_KEY = 'reto365_preview_empty_v1';
+
+    const MODALITIES = {
+      'Fuerza': {
+        sports: ['Gimnasio / Pesas', 'Calistenia', 'CrossFit', 'Entrenamiento funcional', 'Otro'],
+        dotClass: 'bg-amber-400',
+        badgeClass: 'border-amber-500/30 bg-amber-500/10 text-amber-300',
+        chartColor: '#fbbf24'
+      },
+      'Resistencia / Cardio': {
+        sports: ['Running', 'Ciclismo', 'Natación', 'HIIT', 'Caminata rápida', 'Otro'],
+        dotClass: 'bg-emerald-400',
+        badgeClass: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300',
+        chartColor: '#34d399'
+      },
+      'Flexibilidad': {
+        sports: ['Yoga', 'Pilates', 'Estiramientos', 'Movilidad articular', 'Otro'],
+        dotClass: 'bg-purple-400',
+        badgeClass: 'border-purple-500/30 bg-purple-500/10 text-purple-300',
+        chartColor: '#c084fc'
+      }
+    };
+
+    const DEMO_USER_NAME = 'Participante de prueba (Tú)';
+
+    // =========================================================================
+    // ESTADO EN MEMORIA (Sincronizado con localStorage, inicia vacío)
+    // =========================================================================
+    let state = {
+      workouts: [],
+      comments: [],
+      notifications: [],
+      unreadCount: 0
+    };
+
+    let currentRankingMode = 'ALL';
+    let currentFeedFilter = 'ALL';
+    let calCurrentYear = new Date().getFullYear();
+    let calCurrentMonth = new Date().getMonth();
+    let calSelectedDate = getTodayYYYYMMDD();
+    let minutesChartInstance = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = {
+            workouts: Array.isArray(parsed.workouts) ? parsed.workouts : [],
+            comments: Array.isArray(parsed.comments) ? parsed.comments : [],
+            notifications: Array.isArray(parsed.notifications) ? parsed.notifications : [],
+            unreadCount: Number.isFinite(parsed.unreadCount) ? parsed.unreadCount : 0
+          };
+        }
+      } catch (e) {
+        console.warn('No se pudo leer localStorage, iniciando en estado vacío.', e);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn('No se pudo guardar en localStorage.', e);
+      }
+    }
+
+    // =========================================================================
+    // UTILIDADES
+    // =========================================================================
+    function getTodayYYYYMMDD() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function formatDisplayDate(dateStr) {
+      if (!dateStr) return '—';
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      return dt.toLocaleDateString('es-ES', {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric'
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(message) {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      toast.className = 'pointer-events-auto flex items-start gap-2.5 rounded-xl border border-emerald-500/40 bg-slate-900/95 px-4 py-3 text-xs text-slate-100 shadow-xl shadow-black/40 backdrop-blur-md transition-all duration-300';
+      toast.innerHTML = `
+        <span class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-400">
+          <i data-lucide="bell-ring" class="h-3 w-3"></i>
+        </span>
+        <div class="flex-1 leading-relaxed">${escapeHtml(message)}</div>
+      `;
+      container.appendChild(toast);
+      lucide.createIcons({ root: toast });
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(8px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 4000);
+    }
+
+    function addNotification(message) {
+      const nowMs = Date.now();
+      state.notifications.unshift({
+        id: 'n-' + nowMs + '-' + Math.random().toString(36).slice(2, 6),
+        message,
+        createdAtMs: nowMs
+      });
+      state.unreadCount += 1;
+      saveState();
+      renderNotifications();
+      showToast(message);
+    }
+
+    function calculateStreak(workouts) {
+      if (!workouts.length) return 0;
+      const dateSet = new Set(workouts.map(w => w.date));
+      const today = new Date();
+      let cursor = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+      const todayStr = getTodayYYYYMMDD();
+
+      if (!dateSet.has(todayStr)) {
+        cursor.setDate(cursor.getDate() - 1);
+      }
+
+      let streak = 0;
+      while (true) {
+        const y = cursor.getFullYear();
+        const m = String(cursor.getMonth() + 1).padStart(2, '0');
+        const d = String(cursor.getDate()).padStart(2, '0');
+        const key = `${y}-${m}-${d}`;
+        if (dateSet.has(key)) {
+          streak += 1;
+          cursor.setDate(cursor.getDate() - 1);
+        } else {
+          break;
+        }
+      }
+      return streak;
+    }
+
+    // =========================================================================
+    // RENDERIZADO
+    // =========================================================================
+    function renderAll() {
+      renderMyProgress();
+      renderRanking();
+      renderCalendar();
+      renderFeed();
+      renderNotifications();
+      lucide.createIcons();
+    }
+
+    function renderNotifications() {
+      const badge = document.getElementById('notifBadge');
+      const list = document.getElementById('notifList');
+
+      badge.textContent = state.unreadCount;
+      if (state.unreadCount > 0) {
+        badge.className = 'absolute -top-1 -right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-emerald-400 px-1 text-[10px] font-extrabold text-slate-950 ring-2 ring-slate-950';
+      } else {
+        badge.className = 'absolute -top-1 -right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-slate-700 px-1 text-[10px] font-bold text-slate-200 ring-2 ring-slate-950';
+      }
+
+      if (!state.notifications.length) {
+        list.innerHTML = `
+          <div class="px-4 py-6 text-center">
+            <i data-lucide="inbox" class="h-6 w-6 text-slate-600 mx-auto mb-2"></i>
+            <p class="text-xs text-slate-400">No hay avisos todavía</p>
+          </div>
+        `;
+        return;
+      }
+
+      list.innerHTML = state.notifications.map(n => {
+        const timeStr = new Date(n.createdAtMs).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+        return `
+          <div class="px-4 py-3 hover:bg-slate-800/40 transition">
+            <p class="text-xs text-slate-200 leading-relaxed">${escapeHtml(n.message)}</p>
+            <p class="mt-1 text-[10px] text-slate-500">${timeStr}</p>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderMyProgress() {
+      const activeDays = new Set(state.workouts.map(w => w.date)).size;
+      const totalMinutes = state.workouts.reduce((acc, w) => acc + (Number(w.minutes) || 0), 0);
+      const streak = calculateStreak(state.workouts);
+      const pct = Math.min(100, Math.round((activeDays / 365) * 100));
+
+      document.getElementById('kpiStreak').textContent = streak;
+      document.getElementById('kpiActiveDays').textContent = activeDays;
+      document.getElementById('kpiTotalMinutes').textContent = totalMinutes;
+      document.getElementById('kpiProgressPct').textContent = `${pct}%`;
+      document.getElementById('kpiProgressBar').style.width = `${pct}%`;
+
+      // Mapa visual últimos 28 días
+      const heatmapGrid = document.getElementById('heatmapGrid');
+      const workoutsByDate = {};
+      state.workouts.forEach(w => {
+        workoutsByDate[w.date] = (workoutsByDate[w.date] || 0) + (Number(w.minutes) || 0);
+      });
+
+      const today = new Date();
+      let cells = '';
+      for (let i = 27; i >= 0; i--) {
+        const dt = new Date(today.getFullYear(), today.getMonth(), today.getDate() - i);
+        const y = dt.getFullYear();
+        const m = String(dt.getMonth() + 1).padStart(2, '0');
+        const d = String(dt.getDate()).padStart(2, '0');
+        const key = `${y}-${m}-${d}`;
+        const mins = workoutsByDate[key] || 0;
+        const isToday = i === 0;
+
+        let colorClass = 'bg-slate-800/70 border-slate-700/80 text-slate-500';
+        if (mins > 0 && mins < 30) colorClass = 'bg-emerald-500/40 border-emerald-400/50 text-emerald-100';
+        else if (mins >= 30 && mins < 60) colorClass = 'bg-emerald-500/75 border-emerald-400 text-slate-950 font-bold';
+        else if (mins >= 60) colorClass = 'bg-lime-400 border-lime-300 text-slate-950 font-bold';
+
+        cells += `
+          <div title="${key}: ${mins} min" class="flex aspect-square items-center justify-center rounded-lg border text-[10px] transition ${colorClass} ${isToday ? 'ring-2 ring-lime-400/60' : ''}">
+            ${dt.getDate()}
+          </div>
+        `;
+      }
+      heatmapGrid.innerHTML = cells;
+
+      // Lista de entrenamientos recientes
+      const list = document.getElementById('recentWorkoutsList');
+      if (!state.workouts.length) {
+        list.innerHTML = `
+          <div class="rounded-xl border border-dashed border-slate-800 bg-slate-950/50 px-4 py-8 text-center">
+            <i data-lucide="activity" class="h-7 w-7 text-slate-600 mx-auto mb-2"></i>
+            <p class="text-xs text-slate-400">Aún no has registrado entrenamientos. Añade tu primera actividad arriba.</p>
+          </div>
+        `;
+        return;
+      }
+
+      const sorted = [...state.workouts].sort((a, b) => (b.date.localeCompare(a.date)) || (b.createdAtMs - a.createdAtMs));
+      list.innerHTML = sorted.slice(0, 10).map(w => {
+        const modInfo = MODALITIES[w.modality] || MODALITIES['Fuerza'];
+        return `
+          <div class="flex items-start justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950/60 p-3.5">
+            <div class="min-w-0 space-y-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-xs font-bold text-white">${escapeHtml(w.sport)}</span>
+                <span class="rounded-md border px-1.5 py-0.5 text-[10px] font-semibold ${modInfo.badgeClass}">${escapeHtml(w.modality)}</span>
+                <span class="text-[11px] text-slate-500">${escapeHtml(w.date)}</span>
+              </div>
+              ${w.note ? `<p class="text-xs text-slate-400 break-words">${escapeHtml(w.note)}</p>` : ''}
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="rounded-lg bg-slate-800 px-2 py-1 text-xs font-bold text-lime-300">${w.minutes} min</span>
+              <button type="button" data-del-workout="${w.id}" class="del-workout-btn rounded-lg p-1.5 text-slate-500 hover:bg-rose-500/10 hover:text-rose-400 transition" title="Eliminar">
+                <i data-lucide="trash-2" class="h-3.5 w-3.5"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      list.querySelectorAll('.del-workout-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.delWorkout;
+          state.workouts = state.workouts.filter(w => w.id !== id);
+          saveState();
+          renderAll();
+        });
+      });
+    }
+
+    function renderRanking() {
+      const tbody = document.getElementById('rankingTableBody');
+      const filtered = currentRankingMode === 'ALL'
+        ? state.workouts
+        : state.workouts.filter(w => w.modality === currentRankingMode);
+
+      if (!filtered.length) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="5" class="px-4 py-10 text-center">
+              <i data-lucide="trophy" class="h-7 w-7 text-slate-700 mx-auto mb-2"></i>
+              <p class="text-xs text-slate-400">Aún no hay registros en ${currentRankingMode === 'ALL' ? 'el reto' : 'la modalidad ' + escapeHtml(currentRankingMode)}.</p>
+            </td>
+          </tr>
+        `;
+      } else {
+        const activeDays = new Set(filtered.map(w => w.date)).size;
+        const sessions = filtered.length;
+        const minutes = filtered.reduce((acc, w) => acc + (Number(w.minutes) || 0), 0);
+        tbody.innerHTML = `
+          <tr class="bg-emerald-500/5 hover:bg-emerald-500/10 transition">
+            <td class="px-4 py-3 font-extrabold text-lime-400">#1</td>
+            <td class="px-4 py-3 font-semibold text-white">${DEMO_USER_NAME}</td>
+            <td class="px-4 py-3 text-right font-bold text-emerald-300">${activeDays}</td>
+            <td class="px-4 py-3 text-right text-slate-300">${sessions}</td>
+            <td class="px-4 py-3 text-right font-bold text-white">${minutes} min</td>
+          </tr>
+        `;
+      }
+
+      // Gráfico apilado Chart.js
+      const fuerzaMins = state.workouts.filter(w => w.modality === 'Fuerza').reduce((a, b) => a + b.minutes, 0);
+      const cardioMins = state.workouts.filter(w => w.modality === 'Resistencia / Cardio').reduce((a, b) => a + b.minutes, 0);
+      const flexMins = state.workouts.filter(w => w.modality === 'Flexibilidad').reduce((a, b) => a + b.minutes, 0);
+
+      const ctx = document.getElementById('minutesChart').getContext('2d');
+      if (minutesChartInstance) {
+        minutesChartInstance.destroy();
+      }
+
+      minutesChartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: ['Participante de prueba'],
+          datasets: [
+            {
+              label: 'Fuerza',
+              data: [fuerzaMins],
+              backgroundColor: MODALITIES['Fuerza'].chartColor,
+              borderRadius: 6
+            },
+            {
+              label: 'Resistencia / Cardio',
+              data: [cardioMins],
+              backgroundColor: MODALITIES['Resistencia / Cardio'].chartColor,
+              borderRadius: 6
+            },
+            {
+              label: 'Flexibilidad',
+              data: [flexMins],
+              backgroundColor: MODALITIES['Flexibilidad'].chartColor,
+              borderRadius: 6
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: {
+              stacked: true,
+              grid: { color: 'rgba(51, 65, 85, 0.35)' },
+              ticks: { color: '#94a3b8', font: { family: 'Inter', size: 11 } }
+            },
+            y: {
+              stacked: true,
+              beginAtZero: true,
+              suggestedMax: 60,
+              grid: { color: 'rgba(51, 65, 85, 0.35)' },
+              ticks: { color: '#94a3b8', font: { family: 'Inter', size: 11 } }
+            }
+          },
+          plugins: {
+            legend: {
+              labels: { color: '#cbd5e1', font: { family: 'Inter', size: 11 } }
+            }
+          }
+        }
+      });
+    }
+
+    function renderCalendar() {
+      const monthNames = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+      document.getElementById('calMonthTitle').textContent = `${monthNames[calCurrentMonth]} ${calCurrentYear}`;
+
+      const workoutsByDate = {};
+      state.workouts.forEach(w => {
+        if (!workoutsByDate[w.date]) workoutsByDate[w.date] = [];
+        workoutsByDate[w.date].push(w);
+      });
+
+      const commentsByDate = {};
+      state.comments.forEach(c => {
+        if (!commentsByDate[c.date]) commentsByDate[c.date] = [];
+        commentsByDate[c.date].push(c);
+      });
+
+      const firstDay = new Date(calCurrentYear, calCurrentMonth, 1);
+      const startWeekday = (firstDay.getDay() + 6) % 7; // Lunes = 0
+      const daysInMonth = new Date(calCurrentYear, calCurrentMonth + 1, 0).getDate();
+      const todayStr = getTodayYYYYMMDD();
+
+      let html = '';
+      for (let i = 0; i < startWeekday; i++) {
+        html += `<div class="h-14 sm:h-16 rounded-xl bg-slate-950/30 border border-transparent"></div>`;
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const mm = String(calCurrentMonth + 1).padStart(2, '0');
+        const dd = String(day).padStart(2, '0');
+        const dateStr = `${calCurrentYear}-${mm}-${dd}`;
+        const dayWorkouts = workoutsByDate[dateStr] || [];
+        const dayComments = commentsByDate[dateStr] || [];
+        const isSelected = dateStr === calSelectedDate;
+        const isToday = dateStr === todayStr;
+
+        const hasFuerza = dayWorkouts.some(w => w.modality === 'Fuerza');
+        const hasCardio = dayWorkouts.some(w => w.modality === 'Resistencia / Cardio');
+        const hasFlex = dayWorkouts.some(w => w.modality === 'Flexibilidad');
+
+        const dots = [
+          hasFuerza ? '<span class="h-2 w-2 rounded-full bg-amber-400"></span>' : '',
+          hasCardio ? '<span class="h-2 w-2 rounded-full bg-emerald-400"></span>' : '',
+          hasFlex ? '<span class="h-2 w-2 rounded-full bg-purple-400"></span>' : ''
+        ].filter(Boolean).join('');
+
+        const borderClass = isSelected
+          ? 'border-emerald-400 bg-emerald-500/15 ring-1 ring-emerald-400/40'
+          : isToday
+            ? 'border-lime-400/50 bg-slate-950/90'
+            : 'border-slate-800 bg-slate-950/60 hover:border-slate-600';
+
+        html += `
+          <button type="button" data-cal-date="${dateStr}" class="cal-day-btn relative flex h-14 sm:h-16 flex-col items-start justify-between rounded-xl border p-1.5 sm:p-2 text-left transition ${borderClass}">
+            <div class="flex w-full items-center justify-between">
+              <span class="text-xs font-bold ${isSelected ? 'text-emerald-300' : isToday ? 'text-lime-400' : 'text-slate-200'}">${day}</span>
+              ${dayComments.length ? '<i data-lucide="message-square" class="h-3 w-3 text-lime-400"></i>' : ''}
+            </div>
+            <div class="flex flex-wrap items-center gap-1">${dots}</div>
+          </button>
+        `;
+      }
+
+      const grid = document.getElementById('calendarGrid');
+      grid.innerHTML = html;
+      grid.querySelectorAll('.cal-day-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          calSelectedDate = btn.dataset.calDate;
+          renderCalendar();
+          lucide.createIcons();
+        });
+      });
+
+      // Panel detalle del día
+      document.getElementById('calSelectedDateTitle').textContent = formatDisplayDate(calSelectedDate);
+
+      const selWorkouts = workoutsByDate[calSelectedDate] || [];
+      const calWorkoutsList = document.getElementById('calDayWorkoutsList');
+      if (!selWorkouts.length) {
+        calWorkoutsList.innerHTML = `<p class="text-xs text-slate-500 rounded-xl border border-dashed border-slate-800 bg-slate-950/50 px-3 py-3 text-center">Sin entrenamientos en esta fecha.</p>`;
+      } else {
+        calWorkoutsList.innerHTML = selWorkouts.map(w => {
+          const modInfo = MODALITIES[w.modality] || MODALITIES['Fuerza'];
+          return `
+            <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-white">${escapeHtml(w.sport)}</span>
+                <span class="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-bold text-lime-300">${w.minutes} min</span>
+              </div>
+              <span class="mt-1 inline-block rounded border px-1.5 py-0.5 text-[10px] font-semibold ${modInfo.badgeClass}">${escapeHtml(w.modality)}</span>
+              ${w.note ? `<p class="mt-1 text-[11px] text-slate-400 break-words">${escapeHtml(w.note)}</p>` : ''}
+            </div>
+          `;
+        }).join('');
+      }
+
+      const selComments = commentsByDate[calSelectedDate] || [];
+      document.getElementById('calDayCommentsCount').textContent = selComments.length;
+      const calCommentsList = document.getElementById('calDayCommentsList');
+      if (!selComments.length) {
+        calCommentsList.innerHTML = `<p class="text-xs text-slate-500 text-center py-3">Sin comentarios en esta fecha.</p>`;
+      } else {
+        calCommentsList.innerHTML = selComments.map(c => {
+          const visBadge = c.visibility === 'private'
+            ? '<span class="rounded border border-slate-700 bg-slate-800 px-1.5 py-0.5 text-[10px] font-semibold text-slate-300">🔒 Privado</span>'
+            : '<span class="rounded border border-emerald-500/30 bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-300">🌍 Público</span>';
+          return `
+            <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-3 space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-xs font-bold text-white">Tú</span>
+                  ${visBadge}
+                </div>
+                <button type="button" data-del-comment="${c.id}" class="del-comment-btn text-slate-500 hover:text-rose-400 transition" title="Eliminar">
+                  <i data-lucide="trash-2" class="h-3 w-3"></i>
+                </button>
+              </div>
+              <p class="text-xs text-slate-200 leading-relaxed break-words">${escapeHtml(c.text)}</p>
+            </div>
+          `;
+        }).join('');
+
+        calCommentsList.querySelectorAll('.del-comment-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.dataset.delComment;
+            state.comments = state.comments.filter(c => c.id !== id);
+            saveState();
+            renderCalendar();
+            lucide.createIcons();
+          });
+        });
+      }
+    }
+
+    function renderFeed() {
+      const feedList = document.getElementById('groupFeedList');
+      const items = currentFeedFilter === 'ALL'
+        ? state.workouts
+        : state.workouts.filter(w => w.modality === currentFeedFilter);
+
+      if (!items.length) {
+        feedList.innerHTML = `
+          <div class="rounded-xl border border-dashed border-slate-800 bg-slate-950/50 px-4 py-10 text-center">
+            <i data-lucide="users" class="h-7 w-7 text-slate-600 mx-auto mb-2"></i>
+            <p class="text-xs text-slate-400">Sin actividad reciente en el grupo.</p>
+          </div>
+        `;
+        return;
+      }
+
+      const sorted = [...items].sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+      feedList.innerHTML = sorted.map(w => {
+        const modInfo = MODALITIES[w.modality] || MODALITIES['Fuerza'];
+        return `
+          <div class="flex items-start gap-3 rounded-xl border border-slate-800 bg-slate-950/60 p-4">
+            <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-xs font-extrabold text-emerald-300">
+              TP
+            </div>
+            <div class="min-w-0 flex-1 space-y-1">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <p class="text-xs text-slate-200"><span class="font-bold text-white">${DEMO_USER_NAME}</span> completó <span class="font-semibold text-emerald-300">${escapeHtml(w.sport)}</span></p>
+                <span class="rounded-lg bg-slate-800 px-2 py-0.5 text-[11px] font-bold text-lime-300">${w.minutes} min</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
+                <span class="rounded border px-1.5 py-0.5 text-[10px] font-semibold ${modInfo.badgeClass}">${escapeHtml(w.modality)}</span>
+                <span>${escapeHtml(w.date)}</span>
+              </div>
+              ${w.note ? `<p class="text-xs text-slate-400 pt-1 break-words">"${escapeHtml(w.note)}"</p>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // EVENTOS E INTERACCIONES
+    // =========================================================================
+    function syncSportOptions() {
+      const mod = document.getElementById('wModality').value;
+      const sportSelect = document.getElementById('wSport');
+      const sports = MODALITIES[mod]?.sports || ['Otro'];
+      sportSelect.innerHTML = sports.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+    }
+
+    // Cambio de pestañas principales
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.tab;
+        document.querySelectorAll('.tab-btn').forEach(b => {
+          b.className = 'tab-btn rounded-xl bg-slate-900 border border-slate-800 px-4 py-2 text-xs sm:text-sm font-medium text-slate-400 hover:text-slate-200 hover:border-slate-700 transition flex items-center gap-2';
+        });
+        btn.className = 'tab-btn rounded-xl bg-emerald-500/15 border border-emerald-500/40 px-4 py-2 text-xs sm:text-sm font-semibold text-emerald-300 transition flex items-center gap-2';
+
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+        document.getElementById(`tab-${target}`).classList.remove('hidden');
+
+        if (target === 'ranking') {
+          renderRanking();
+          lucide.createIcons();
+        }
+      });
+    });
+
+    // Sub-pestañas de Rankings
+    document.querySelectorAll('.rank-tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentRankingMode = btn.dataset.rank;
+        document.querySelectorAll('.rank-tab-btn').forEach(b => {
+          b.className = 'rank-tab-btn rounded-lg text-slate-400 border border-transparent hover:text-slate-200 px-3 py-1.5 text-xs font-medium transition';
+        });
+        btn.className = 'rank-tab-btn rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-3 py-1.5 text-xs font-semibold transition';
+        renderRanking();
+        lucide.createIcons();
+      });
+    });
+
+    // Filtros del Feed
+    document.querySelectorAll('.feed-filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentFeedFilter = btn.dataset.feedFilter;
+        document.querySelectorAll('.feed-filter-btn').forEach(b => {
+          b.className = 'feed-filter-btn rounded-xl bg-slate-950 border border-slate-800 px-3 py-1.5 text-xs font-medium text-slate-400 hover:text-slate-200 transition';
+        });
+        btn.className = 'feed-filter-btn rounded-xl bg-emerald-500/20 border border-emerald-500/30 px-3 py-1.5 text-xs font-semibold text-emerald-300 transition';
+        renderFeed();
+        lucide.createIcons();
+      });
+    });
+
+    // Modalidad -> Deportes dinámicos
+    document.getElementById('wModality').addEventListener('change', syncSportOptions);
+
+    // Botones rápidos de minutos (+15, +30, +45, +60)
+    document.querySelectorAll('.quick-min-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const input = document.getElementById('wMinutes');
+        const current = parseInt(input.value, 10) || 0;
+        input.value = Math.min(600, current + parseInt(btn.dataset.addMin, 10));
+      });
+    });
+
+    // Guardar entrenamiento de prueba
+    document.getElementById('workoutForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const date = document.getElementById('wDate').value || getTodayYYYYMMDD();
+      const modality = document.getElementById('wModality').value;
+      const sport = document.getElementById('wSport').value;
+      const minutes = parseInt(document.getElementById('wMinutes').value, 10);
+      const note = document.getElementById('wNote').value.trim();
+
+      if (!minutes || minutes <= 0) return;
+
+      const workout = {
+        id: 'w-' + Date.now(),
+        date,
+        modality,
+        sport,
+        minutes,
+        note,
+        createdAtMs: Date.now()
+      };
+
+      state.workouts.push(workout);
+      saveState();
+      document.getElementById('wMinutes').value = '';
+      document.getElementById('wNote').value = '';
+
+      addNotification(`Actividad registrada: ${sport} (${modality}) • ${minutes} min el ${date}`);
+      renderAll();
+    });
+
+    // Navegación del calendario
+    document.getElementById('calPrevMonthBtn').addEventListener('click', () => {
+      calCurrentMonth -= 1;
+      if (calCurrentMonth < 0) {
+        calCurrentMonth = 11;
+        calCurrentYear -= 1;
+      }
+      renderCalendar();
+      lucide.createIcons();
+    });
+
+    document.getElementById('calNextMonthBtn').addEventListener('click', () => {
+      calCurrentMonth += 1;
+      if (calCurrentMonth > 11) {
+        calCurrentMonth = 0;
+        calCurrentYear += 1;
+      }
+      renderCalendar();
+      lucide.createIcons();
+    });
+
+    document.getElementById('calTodayBtn').addEventListener('click', () => {
+      const now = new Date();
+      calCurrentYear = now.getFullYear();
+      calCurrentMonth = now.getMonth();
+      calSelectedDate = getTodayYYYYMMDD();
+      renderCalendar();
+      lucide.createIcons();
+    });
+
+    // Guardar comentario en el calendario
+    document.getElementById('calCommentForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const visibility = document.getElementById('calCommentVisibility').value;
+      const text = document.getElementById('calCommentText').value.trim();
+      if (!text) return;
+
+      state.comments.push({
+        id: 'c-' + Date.now(),
+        date: calSelectedDate,
+        visibility,
+        text,
+        createdAtMs: Date.now()
+      });
+      saveState();
+      document.getElementById('calCommentText').value = '';
+
+      if (visibility === 'public') {
+        addNotification(`Nuevo comentario público en el calendario (${calSelectedDate})`);
+      } else {
+        showToast('Comentario privado guardado para ti.');
+      }
+
+      renderCalendar();
+      lucide.createIcons();
+    });
+
+    // Campana desplegable
+    const notifBellBtn = document.getElementById('notifBellBtn');
+    const notifDropdown = document.getElementById('notifDropdown');
+
+    notifBellBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      notifDropdown.classList.toggle('hidden');
+    });
+
+    document.getElementById('markAllReadBtn').addEventListener('click', () => {
+      state.unreadCount = 0;
+      saveState();
+      renderNotifications();
+      lucide.createIcons();
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!document.getElementById('notifWrapper').contains(e.target)) {
+        notifDropdown.classList.add('hidden');
+      }
+    });
+
+    // Reiniciar vista vacía
+    document.getElementById('resetDemoBtn').addEventListener('click', () => {
+      state = { workouts: [], comments: [], notifications: [], unreadCount: 0 };
+      saveState();
+      renderAll();
+      showToast('Vista previa reiniciada a estado vacío.');
+    });
+
+    // Inicialización al cargar
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      document.getElementById('wDate').value = getTodayYYYYMMDD();
+      syncSportOptions();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
