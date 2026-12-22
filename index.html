@@ -34,8 +34,19 @@
             <h2 class="text-xl font-extrabold text-white">Acceso <span class="text-emerald-400">Reto 365</span></h2>
             <button id="closeLoginModalBtn" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
           </div>
-          <p class="text-xs text-slate-400 mb-4">Elige tu participante para entrar al reto y personalizar tu avatar 3D estilo chibi / cozy indie.</p>
-          <div id="loginUserList" class="space-y-2"></div>
+          <p class="text-xs text-slate-400 mb-3">Elige tu cuenta o crea una nueva para entrar con tus propios datos y personalizar tu avatar 3D.</p>
+          <div id="loginUserList" class="space-y-2 max-h-40 overflow-y-auto scrollbar-thin pr-1"></div>
+
+          <form id="createAccountForm" class="mt-3 pt-3 border-t border-slate-800 space-y-2">
+            <p class="text-[11px] font-bold text-slate-300">¿Nuevo participante? Crea tu cuenta</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <input id="newUserName" type="text" placeholder="Tu nombre" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-400" required />
+              <input id="newUserEmail" type="email" placeholder="Correo (opcional)" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-400" />
+            </div>
+            <button type="submit" class="w-full py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-emerald-500/40 text-emerald-300 font-bold text-xs transition">
+              + Crear y entrar con mi cuenta
+            </button>
+          </form>
         </div>
         <button id="enterAppFromLoginBtn" class="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-lime-400 text-slate-950 font-bold text-sm hover:opacity-95 transition">
           Entrar al Reto
@@ -1333,8 +1344,35 @@
     // =========================================================================
     // 3. RENDERIZADO DE UI
     // =========================================================================
+    function getAllParticipants() {
+      const ids = new Set([
+        ...PARTICIPANTS.map(p => p.id),
+        ...Object.keys(state.profiles || {})
+      ]);
+      const palette = [
+        'from-emerald-500 to-lime-400',
+        'from-sky-500 to-cyan-400',
+        'from-amber-500 to-orange-400',
+        'from-purple-500 to-pink-400',
+        'from-rose-500 to-red-400'
+      ];
+      return Array.from(ids).map((id, idx) => {
+        const base = PARTICIPANTS.find(x => x.id === id);
+        const prof = state.profiles && state.profiles[id];
+        const name = (prof && prof.displayName) || (base && base.name) || id;
+        const short = name.split(' ')[0] || id;
+        return {
+          id,
+          name,
+          short,
+          color: (base && base.color) || palette[idx % palette.length]
+        };
+      });
+    }
+
     function renderUserSelectors() {
-      const opts = PARTICIPANTS.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+      const allUsers = getAllParticipants();
+      const opts = allUsers.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
       const sel = document.getElementById('activeUserSelect');
       if (sel) {
         sel.innerHTML = opts;
@@ -1349,10 +1387,10 @@
 
       const loginUserList = document.getElementById('loginUserList');
       if (loginUserList) {
-        loginUserList.innerHTML = PARTICIPANTS.map(p => `
+        loginUserList.innerHTML = allUsers.map(p => `
           <button data-login-user="${p.id}" class="w-full flex items-center justify-between px-4 py-2.5 rounded-xl border text-xs font-semibold transition ${p.id === state.activeUserId ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300' : 'bg-slate-950 border-slate-800 text-slate-300 hover:border-slate-600'}">
-            <span>${p.name}</span>
-            <span>${p.id === state.activeUserId ? 'Activo' : 'Elegir'}</span>
+            <span class="truncate">${p.name}</span>
+            <span class="text-[11px] shrink-0">${p.id === state.activeUserId ? 'Activo' : 'Entrar'}</span>
           </button>
         `).join('');
 
@@ -2056,38 +2094,45 @@
       document.getElementById('closeLoginModalBtn')?.addEventListener('click', () => modal?.classList.add('hidden'));
       document.getElementById('enterAppFromLoginBtn')?.addEventListener('click', () => modal?.classList.add('hidden'));
 
-      const adminModal = document.getElementById('adminPasswordModal');
-      const adminInput = document.getElementById('adminPasswordInput');
-      const adminErr = document.getElementById('adminPasswordError');
-      const syncAdminUI = () => {
-        const lockBtn = document.getElementById('adminLockBtn');
-        const lockIcon = document.getElementById('adminLockIcon');
-        const tabBtn = document.getElementById('adminTabBtn');
-        if (lockIcon) lockIcon.textContent = isAdminMode ? '🔓' : '🔒';
-        if (lockBtn) {
-          lockBtn.title = isAdminMode ? 'Cerrar sesión de Administrador' : 'Acceso Administrador';
-          lockBtn.className = isAdminMode
-            ? 'p-2 rounded-xl bg-amber-500/20 border border-amber-400 text-amber-200 transition'
-            : 'p-2 rounded-xl bg-slate-900 border border-amber-500/40 text-amber-300 hover:bg-amber-500/10 transition';
-        }
-        if (tabBtn) tabBtn.classList.toggle('hidden', !isAdminMode);
-        if (!isAdminMode && currentTab === 'admin') {
-          document.querySelector('.tab-btn[data-tab="progress"]')?.click();
-        }
-        renderAdminTab();
-      };
+      document.getElementById('createAccountForm')?.addEventListener('submit', e => {
+        e.preventDefault();
+        const nameInput = document.getElementById('newUserName');
+        const emailInput = document.getElementById('newUserEmail');
+        const name = (nameInput?.value || '').trim();
+        const email = (emailInput?.value || '').trim();
+        if (!name) return;
 
-      document.getElementById('adminLockBtn')?.addEventListener('click', () => {
-        if (isAdminMode) {
-          isAdminMode = false;
-          syncAdminUI();
-          showToast('Sesión de administrador cerrada');
-          return;
-        }
-        adminErr?.classList.add('hidden');
-        if (adminInput) adminInput.value = '';
-        adminModal?.classList.remove('hidden');
-        adminInput?.focus();
+        const newId = 'u' + Date.now();
+        if (!state.profiles) state.profiles = {};
+        state.profiles[newId] = {
+          displayName: name,
+          email,
+          muscleMass: 35.0,
+          muscleUnit: 'kg',
+          weight: 70.0,
+          height: 175,
+          favModality: 'fuerza',
+          bio: 'A por los 365 días',
+          notifsEnabled: true,
+          shareEmailAdmin: true
+        };
+        if (!state.avatars) state.avatars = {};
+        state.avatars[newId] = {
+          gender: 'male',
+          skin: AVATAR_SKIN_TONES[1],
+          hair: AVATAR_HAIR_COLORS[0],
+          headScale: 1,
+          hairStyle: 'default',
+          accessory: 'none',
+          shirtColor: '#10b981'
+        };
+        state.activeUserId = newId;
+        if (nameInput) nameInput.value = '';
+        if (emailInput) emailInput.value = '';
+        saveState();
+        renderAll();
+        modal?.classList.add('hidden');
+        showToast(`¡Bienvenido, ${name}! Cuenta creada y guardada.`);
       });
 
       document.getElementById('closeAdminModalBtn')?.addEventListener('click', () => adminModal?.classList.add('hidden'));
