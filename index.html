@@ -20,37 +20,65 @@
   <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
 
   <!-- MODAL LOGIN / AVATAR -->
-  <div id="loginModal" class="fixed inset-0 z-40 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+  <div id="loginModal" class="fixed inset-0 z-40 hidden bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-slate-900 border border-slate-800 rounded-3xl max-w-2xl w-full p-6 shadow-2xl grid grid-cols-1 md:grid-cols-2 gap-6">
-      <div class="flex flex-col items-center">
+      <div class="flex flex-col items-center justify-center">
         <div class="w-full h-72 rounded-2xl bg-gradient-to-b from-slate-800 to-slate-950 border border-slate-800 overflow-hidden relative">
           <canvas id="loginAvatarCanvas" class="w-full h-full"></canvas>
           <span class="absolute bottom-2 left-2 right-2 text-center text-[11px] text-slate-400">Arrastra para girar 360°</span>
         </div>
+        <p class="text-[11px] text-slate-500 mt-3 text-center">Tu sesión se mantiene iniciada automáticamente en este dispositivo.</p>
       </div>
       <div class="flex flex-col justify-between gap-4">
         <div>
           <div class="flex items-center justify-between mb-2">
             <h2 class="text-xl font-extrabold text-white">Acceso <span class="text-emerald-400">Reto 365</span></h2>
-            <button id="closeLoginModalBtn" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
           </div>
-          <p class="text-xs text-slate-400 mb-3">Elige tu cuenta o crea una nueva para entrar con tus propios datos y personalizar tu avatar 3D.</p>
-          <div id="loginUserList" class="space-y-2 max-h-40 overflow-y-auto scrollbar-thin pr-1"></div>
+          <p class="text-xs text-slate-400 mb-3">Entra con tu cuenta privada o regístrate para guardar tu progreso en la nube.</p>
 
-          <form id="createAccountForm" class="mt-3 pt-3 border-t border-slate-800 space-y-2">
-            <p class="text-[11px] font-bold text-slate-300">¿Nuevo participante? Crea tu cuenta</p>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <input id="newUserName" type="text" placeholder="Tu nombre" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-400" required />
-              <input id="newUserEmail" type="email" placeholder="Correo (opcional)" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-400" />
+          <!-- Pestañas Login / Registro -->
+          <div class="grid grid-cols-2 gap-1 p-1 bg-slate-950 border border-slate-800 rounded-xl mb-3">
+            <button type="button" id="authTabLoginBtn" class="py-1.5 rounded-lg text-xs font-bold bg-emerald-500 text-slate-950 transition">Iniciar sesión</button>
+            <button type="button" id="authTabRegisterBtn" class="py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">Crear cuenta</button>
+          </div>
+
+          <p id="authErrorMsg" class="hidden text-[11px] text-rose-400 bg-rose-500/10 border border-rose-500/30 rounded-xl px-3 py-2 mb-3"></p>
+
+          <!-- Formulario Iniciar Sesión -->
+          <form id="loginForm" class="space-y-3">
+            <div>
+              <label for="loginEmail" class="block text-[11px] text-slate-400 mb-1">Correo electrónico</label>
+              <input id="loginEmail" type="email" placeholder="tu@correo.com" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-400" required />
             </div>
-            <button type="submit" class="w-full py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-emerald-500/40 text-emerald-300 font-bold text-xs transition">
-              + Crear y entrar con mi cuenta
+            <div>
+              <label for="loginPassword" class="block text-[11px] text-slate-400 mb-1">Contraseña</label>
+              <input id="loginPassword" type="password" placeholder="••••••••" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-400" required />
+            </div>
+            <button type="submit" id="loginSubmitBtn" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-lime-400 text-slate-950 font-bold text-xs hover:opacity-95 transition">
+              Entrar a mi cuenta
+            </button>
+          </form>
+
+          <!-- Formulario Crear Cuenta -->
+          <form id="createAccountForm" class="hidden space-y-3">
+            <div>
+              <label for="newUserName" class="block text-[11px] text-slate-400 mb-1">Nombre de usuario</label>
+              <input id="newUserName" type="text" placeholder="Ej: Carlos, Lucía..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-400" required />
+            </div>
+            <div>
+              <label for="newUserEmail" class="block text-[11px] text-slate-400 mb-1">Correo electrónico</label>
+              <input id="newUserEmail" type="email" placeholder="tu@correo.com" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-400" required />
+            </div>
+            <div>
+              <label for="newUserPassword" class="block text-[11px] text-slate-400 mb-1">Contraseña (mín. 6 caracteres)</label>
+              <input id="newUserPassword" type="password" minlength="6" placeholder="Crea una contraseña segura" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-400" required />
+            </div>
+            <button type="submit" id="registerSubmitBtn" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-lime-400 text-slate-950 font-bold text-xs hover:opacity-95 transition">
+              Crear cuenta privada y entrar
             </button>
           </form>
         </div>
-        <button id="enterAppFromLoginBtn" class="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-lime-400 text-slate-950 font-bold text-sm hover:opacity-95 transition">
-          Entrar al Reto
-        </button>
+        <p class="text-[10px] text-slate-500 text-center">🔒 Cada participante solo puede acceder a su propia cuenta.</p>
       </div>
     </div>
   </div>
@@ -100,13 +128,16 @@
         </div>
         <div>
           <h1 class="text-lg font-extrabold tracking-tight text-white leading-none">Reto 365</h1>
-          <p class="text-[11px] text-slate-400 mt-0.5">Versión final · Guardado local</p>
+          <p id="cloudStatusText" class="text-[11px] text-slate-400 mt-0.5">Versión final · Conectando...</p>
         </div>
       </div>
 
       <div class="flex items-center gap-2 flex-wrap">
-        <label class="text-xs text-slate-400 hidden sm:inline" for="activeUserSelect">Usuario:</label>
-        <select id="activeUserSelect" class="bg-slate-900 border border-slate-700 text-slate-100 text-xs font-medium rounded-xl px-3 py-2 focus:outline-none focus:border-emerald-400"></select>
+        <span id="currentUserBadge" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-xs font-semibold text-emerald-300">
+          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span id="currentUserNameText">Usuario</span>
+        </span>
+        <select id="activeUserSelect" class="hidden"></select>
 
         <!-- CAMPANA NOTIFICACIONES -->
         <div class="relative">
@@ -521,8 +552,8 @@
             </div>
 
             <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
-              <button type="button" id="openUserSwitchModalBtn" class="px-4 py-2.5 rounded-xl bg-slate-800 text-slate-200 hover:bg-slate-700 font-semibold text-xs transition">
-                Cambiar participante
+              <button type="button" id="logoutBtn" class="px-4 py-2.5 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-300 hover:bg-rose-500/25 font-semibold text-xs transition">
+                Cerrar sesión
               </button>
               <button type="submit" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-lime-400 text-slate-950 font-bold text-xs hover:opacity-95 transition">
                 Guardar cambios de perfil
@@ -536,20 +567,24 @@
 
   <script type="module">
     // =========================================================================
-    // INTEGRACIÓN FIREBASE (LISTA PARA PEGAR TU firebaseConfig)
+    // INTEGRACIÓN FIREBASE (AUTH PRIVADO + FIRESTORE EN TIEMPO REAL)
     // =========================================================================
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getAuth,
+      createUserWithEmailAndPassword,
+      signInWithEmailAndPassword,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     const APP_ID = typeof __app_id !== 'undefined' ? __app_id : 'reto-365-default';
     let FIREBASE_CONFIG = null;
 
-    // 1) Si el entorno inyecta __firebase_config lo usamos automáticamente
     if (typeof __firebase_config !== 'undefined') {
       try { FIREBASE_CONFIG = JSON.parse(__firebase_config); } catch (e) { console.warn('__firebase_config inválido:', e); }
     } else {
-      // 2) Configuración de Firebase (reto365-69e2c)
       FIREBASE_CONFIG = {
         apiKey: "AIzaSyDhu5SwHyFu3jM2VllABCAhw0oxKLuRZzI",
         authDomain: "reto365-69e2c.firebaseapp.com",
@@ -560,6 +595,19 @@
       };
     }
 
+    function translateAuthError(code) {
+      switch (code) {
+        case 'auth/invalid-email': return 'El correo electrónico no tiene un formato válido.';
+        case 'auth/user-not-found':
+        case 'auth/wrong-password':
+        case 'auth/invalid-credential': return 'Correo o contraseña incorrectos.';
+        case 'auth/email-already-in-use': return 'Ya existe una cuenta registrada con ese correo.';
+        case 'auth/weak-password': return 'La contraseña debe tener al menos 6 caracteres.';
+        case 'auth/too-many-requests': return 'Demasiados intentos. Espera un momento e inténtalo de nuevo.';
+        default: return 'No se pudo completar el acceso. Revisa tus datos.';
+      }
+    }
+
     window.Reto365Cloud = {
       enabled: false,
       ready: false,
@@ -567,49 +615,68 @@
       auth: null,
       user: null,
       docRef: null,
-      async init(onRemoteState) {
-        if (!FIREBASE_CONFIG) {
-          console.info('Reto 365: Sin firebaseConfig, funcionando en modo local.');
-          return;
-        }
+      unsubscribeSnap: null,
+      init(onRemoteState, onUserChanged) {
+        if (!FIREBASE_CONFIG) return;
         try {
           const app = initializeApp(FIREBASE_CONFIG);
           this.auth = getAuth(app);
           this.db = getFirestore(app);
-
-          // Autenticación obligatoria antes de cualquier consulta a Firestore
-          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-            await signInWithCustomToken(this.auth, __initial_auth_token);
-          } else {
-            await signInAnonymously(this.auth);
-          }
-          this.user = this.auth.currentUser;
-          if (!this.user) return;
-
-          // Ruta estricta recomendada para datos compartidos del grupo
           this.docRef = doc(this.db, 'artifacts', APP_ID, 'public', 'data', 'reto365_state', 'shared');
           this.enabled = true;
-          this.ready = true;
 
-          onSnapshot(
-            this.docRef,
-            snap => {
-              if (snap.exists() && typeof onRemoteState === 'function') {
-                onRemoteState(snap.data());
-              }
-            },
-            err => console.error('Error escuchando Firestore:', err)
-          );
-          console.info('Reto 365: Conectado a Firebase Firestore en tiempo real.');
+          onAuthStateChanged(this.auth, user => {
+            this.user = user || null;
+            if (this.unsubscribeSnap) {
+              this.unsubscribeSnap();
+              this.unsubscribeSnap = null;
+            }
+            if (user) {
+              this.ready = true;
+              this.unsubscribeSnap = onSnapshot(
+                this.docRef,
+                snap => {
+                  if (snap.exists() && typeof onRemoteState === 'function') {
+                    onRemoteState(snap.data());
+                  }
+                },
+                err => console.error('Error escuchando Firestore:', err)
+              );
+            } else {
+              this.ready = false;
+            }
+            if (typeof onUserChanged === 'function') onUserChanged(user);
+          });
         } catch (err) {
           console.error('Error inicializando Firebase:', err);
         }
       },
+      async login(email, password) {
+        try {
+          const cred = await signInWithEmailAndPassword(this.auth, email, password);
+          return { ok: true, user: cred.user };
+        } catch (err) {
+          return { ok: false, error: translateAuthError(err.code) };
+        }
+      },
+      async register(email, password) {
+        try {
+          const cred = await createUserWithEmailAndPassword(this.auth, email, password);
+          return { ok: true, user: cred.user };
+        } catch (err) {
+          return { ok: false, error: translateAuthError(err.code) };
+        }
+      },
+      async logout() {
+        if (!this.auth) return;
+        await signOut(this.auth);
+      },
       async save(stateObj) {
         if (!this.enabled || !this.ready || !this.user || !this.docRef) return;
         try {
+          const { activeUserId, ...sharedState } = stateObj || {};
           await setDoc(this.docRef, {
-            ...stateObj,
+            ...sharedState,
             updatedAt: Date.now()
           }, { merge: true });
         } catch (err) {
@@ -617,6 +684,10 @@
         }
       }
     };
+
+    if (typeof window.__reto365OnCloudReady === 'function') {
+      window.__reto365OnCloudReady();
+    }
   </script>
 
   <script>
@@ -720,7 +791,18 @@
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) return JSON.parse(raw);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return {
+            ...createInitialState(),
+            ...parsed,
+            activities: Array.isArray(parsed.activities) ? parsed.activities : [],
+            comments: parsed.comments && typeof parsed.comments === 'object' ? parsed.comments : {},
+            notifications: Array.isArray(parsed.notifications) ? parsed.notifications : [],
+            profiles: parsed.profiles && typeof parsed.profiles === 'object' ? parsed.profiles : {},
+            avatars: parsed.avatars && typeof parsed.avatars === 'object' ? parsed.avatars : {}
+          };
+        }
       } catch (e) { /* ignore */ }
       return createInitialState();
     }
@@ -737,10 +819,18 @@
     let rankingViewer = null;
     let avatarAutoSpin = false;
     let pendingDeleteActivityId = null;
+    let cloudInitialized = false;
+
+    function setCloudStatus(text, isOnline = false) {
+      const el = document.getElementById('cloudStatusText');
+      if (!el) return;
+      el.textContent = text;
+      el.className = isOnline ? 'text-[11px] text-emerald-400 mt-0.5' : 'text-[11px] text-slate-400 mt-0.5';
+    }
 
     function saveState() {
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { /* ignore */ }
-      if (window.Reto365Cloud && window.Reto365Cloud.enabled) {
+      if (window.Reto365Cloud && window.Reto365Cloud.enabled && window.Reto365Cloud.ready) {
         window.Reto365Cloud.save(state);
       }
     }
@@ -751,8 +841,8 @@
         const p = PARTICIPANTS.find(x => x.id === userId);
         const slug = (p ? p.short : userId).toLowerCase().replace(/[^a-z0-9]/g, '') || userId;
         state.profiles[userId] = {
-          displayName: p ? p.name : userId,
-          email: `${slug}@reto365.app`,
+          displayName: p ? p.name : 'Participante',
+          email: '',
           muscleMass: 35.0,
           muscleUnit: 'kg',
           weight: 70.0,
@@ -777,7 +867,6 @@
         return { bmi: 0, pct: 0, label: 'Sin datos', badgeClass: 'bg-slate-800 text-slate-400 border-slate-700', barColor: 'bg-slate-600' };
       }
       const bmi = w / (hM * hM);
-      // Escala visual de 15 a 38 IMC
       const pct = Math.max(4, Math.min(100, Math.round(((bmi - 15) / (38 - 15)) * 100)));
       if (bmi < 18.5) return { bmi, pct, label: 'Bajo peso', badgeClass: 'bg-sky-500/20 text-sky-300 border-sky-500/30', barColor: 'from-sky-400 to-cyan-300' };
       if (bmi < 25) return { bmi, pct, label: 'Peso normal ✓', badgeClass: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30', barColor: 'from-emerald-400 to-lime-400' };
@@ -797,6 +886,7 @@
     }
 
     function getUserAvatar(userId = state.activeUserId) {
+      if (!state.avatars) state.avatars = {};
       if (!state.avatars[userId]) {
         state.avatars[userId] = {
           gender: 'male',
@@ -820,6 +910,7 @@
 
     function showToast(msg) {
       const container = document.getElementById('toastContainer');
+      if (!container) return;
       const el = document.createElement('div');
       el.className = 'pointer-events-auto bg-slate-900 border border-emerald-500/40 text-slate-100 text-xs px-4 py-3 rounded-2xl shadow-xl';
       el.textContent = msg;
@@ -866,18 +957,15 @@
       const pantsMat = createClothMaterial('#1e293b');
       const shoeMat = createClothMaterial('#0f172a');
 
-      // Grupo de cabeza (permite escalar x1, x1.5, x2)
       const headGroup = new THREE.Group();
       headGroup.position.set(0, 1.32, 0);
       headGroup.scale.set(headScale, headScale, headScale);
       group.add(headGroup);
 
-      // Cabeza redondeada
       const head = new THREE.Mesh(new THREE.SphereGeometry(0.21, 24, 20), skinMat);
       head.position.set(0, 0.24, 0);
       headGroup.add(head);
 
-      // Ojos expresivos con brillo
       const eyeWhiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.2 });
       const pupilMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.1 });
       [-0.075, 0.075].forEach(ex => {
@@ -895,12 +983,10 @@
         headGroup.add(glint);
       });
 
-      // Nariz pequeña
       const nose = new THREE.Mesh(new THREE.SphereGeometry(0.018, 10, 10), skinMat);
       nose.position.set(0, 0.21, 0.21);
       headGroup.add(nose);
 
-      // Boca sonriente
       const mouthMat = new THREE.MeshStandardMaterial({ color: 0xbe123c, roughness: 0.5 });
       const mouth = new THREE.Mesh(new THREE.TorusGeometry(0.032, 0.006, 8, 16, Math.PI), mouthMat);
       mouth.position.set(0, 0.175, 0.188);
@@ -908,7 +994,6 @@
       mouth.rotation.z = Math.PI;
       headGroup.add(mouth);
 
-      // PEINADOS (4 por género)
       if (hairStyle === 'bun') {
         const cap = new THREE.Mesh(new THREE.SphereGeometry(0.222, 22, 16, 0, Math.PI * 2, 0, Math.PI * 0.45), hairMat);
         cap.position.set(0, 0.265, -0.018);
@@ -1015,7 +1100,7 @@
         buzzCap.rotation.x = -0.12;
         headGroup.add(buzzCap);
 
-        const buzzBack = new THREE.Mesh(new THREE.SphereGeometry(0.208, 20, 14, 0, Math.PI * 2, Math.PI * 0.35, Math.PI * 0.35), hairMat);
+        const buzzBack = new THREE.Mesh(new THREE.SphereGeometry(0.208, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.35), hairMat);
         buzzBack.position.set(0, 0.24, -0.025);
         buzzBack.scale.set(0.99, 0.88, 0.96);
         headGroup.add(buzzBack);
@@ -1052,7 +1137,6 @@
         }
       }
 
-      // ACCESORIOS EN CABEZA
       if (accessory === 'glasses') {
         const frameMat = new THREE.MeshStandardMaterial({ color: accessoryColor, roughness: 0.25, metalness: 0.45 });
         const lensMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.1, metalness: 0.8 });
@@ -1102,7 +1186,6 @@
         headGroup.add(stem);
       }
 
-      // TORSO (distinción hombre / mujer)
       const torsoTopR = isFemale ? 0.175 : 0.22;
       const torsoBotR = isFemale ? 0.155 : 0.185;
       const torso = new THREE.Mesh(new THREE.CylinderGeometry(torsoTopR, torsoBotR, 0.52, 18), shirtMat);
@@ -1113,7 +1196,6 @@
       neck.position.set(0, 1.3, 0);
       group.add(neck);
 
-      // ACCESORIOS EN CUERPO
       if (accessory === 'scarf') {
         const scarfMat = createClothMaterial(accessoryColor);
         const collarR = isFemale ? 0.095 : 0.105;
@@ -1174,7 +1256,6 @@
         group.add(rim);
       }
 
-      // Brazos y manos
       const armGeo = new THREE.CylinderGeometry(0.055, 0.05, 0.42, 12);
       [-1, 1].forEach(side => {
         const arm = new THREE.Mesh(armGeo, skinMat);
@@ -1187,7 +1268,6 @@
         group.add(hand);
       });
 
-      // Piernas y zapatos
       const legGeo = new THREE.CylinderGeometry(0.07, 0.06, 0.48, 12);
       [-1, 1].forEach(side => {
         const leg = new THREE.Mesh(legGeo, pantsMat);
@@ -1198,7 +1278,6 @@
         group.add(shoe);
       });
 
-      // Base circular
       const pedestal = new THREE.Mesh(
         new THREE.CylinderGeometry(0.45, 0.48, 0.06, 28),
         new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6, metalness: 0.2 })
@@ -1211,7 +1290,7 @@
 
     function initAvatarViewer(canvasId) {
       const canvas = document.getElementById(canvasId);
-      if (!canvas) return null;
+      if (!canvas || !window.THREE) return null;
       const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 
@@ -1279,7 +1358,7 @@
 
     function initRankingTowerViewer() {
       const canvas = document.getElementById('rankingTowerCanvas');
-      if (!canvas) return null;
+      if (!canvas || !window.THREE) return null;
       const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
       const scene = new THREE.Scene();
       const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
@@ -1346,8 +1425,8 @@
     // =========================================================================
     function getAllParticipants() {
       const ids = new Set([
-        ...PARTICIPANTS.map(p => p.id),
-        ...Object.keys(state.profiles || {})
+        ...Object.keys(state.profiles || {}),
+        ...state.activities.map(a => a.userId)
       ]);
       const palette = [
         'from-emerald-500 to-lime-400',
@@ -1357,15 +1436,14 @@
         'from-rose-500 to-red-400'
       ];
       return Array.from(ids).map((id, idx) => {
-        const base = PARTICIPANTS.find(x => x.id === id);
         const prof = state.profiles && state.profiles[id];
-        const name = (prof && prof.displayName) || (base && base.name) || id;
+        const name = (prof && prof.displayName) || id;
         const short = name.split(' ')[0] || id;
         return {
           id,
           name,
           short,
-          color: (base && base.color) || palette[idx % palette.length]
+          color: palette[idx % palette.length]
         };
       });
     }
@@ -1379,29 +1457,15 @@
         sel.value = state.activeUserId;
       }
 
+      const prof = getUserProfile(state.activeUserId);
+      const userNameText = document.getElementById('currentUserNameText');
+      if (userNameText) userNameText.textContent = prof.displayName || 'Usuario';
+
       const calUserFilter = document.getElementById('calUserFilter');
       if (calUserFilter) calUserFilter.innerHTML = `<option value="all">Todos</option>` + opts;
 
       const feedUserFilter = document.getElementById('feedUserFilter');
       if (feedUserFilter) feedUserFilter.innerHTML = `<option value="all">Todos</option>` + opts;
-
-      const loginUserList = document.getElementById('loginUserList');
-      if (loginUserList) {
-        loginUserList.innerHTML = allUsers.map(p => `
-          <button data-login-user="${p.id}" class="w-full flex items-center justify-between px-4 py-2.5 rounded-xl border text-xs font-semibold transition ${p.id === state.activeUserId ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300' : 'bg-slate-950 border-slate-800 text-slate-300 hover:border-slate-600'}">
-            <span class="truncate">${p.name}</span>
-            <span class="text-[11px] shrink-0">${p.id === state.activeUserId ? 'Activo' : 'Entrar'}</span>
-          </button>
-        `).join('');
-
-        loginUserList.querySelectorAll('[data-login-user]').forEach(btn => {
-          btn.addEventListener('click', () => {
-            state.activeUserId = btn.dataset.loginUser;
-            saveState();
-            renderAll();
-          });
-        });
-      }
     }
 
     function renderProfileTab() {
@@ -1543,14 +1607,18 @@
     }
 
     function renderRankingsTab() {
-      const list = PARTICIPANTS.map(p => ({
-        ...p,
+      const participants = getAllParticipants();
+      const list = participants.map(p => ({
+        userId: p.id,
+        name: p.name,
+        short: p.short,
+        color: p.color,
         ...getParticipantStats(p.id, currentRankMod)
       })).sort((a, b) => b.sessions - a.sessions || b.streak - a.streak);
 
       const rankList = document.getElementById('rankingList');
       if (rankList) {
-        rankList.innerHTML = list.map((item, idx) => `
+        rankList.innerHTML = list.length ? list.map((item, idx) => `
           <div class="flex items-center justify-between gap-3 bg-slate-950 border ${item.userId === state.activeUserId ? 'border-emerald-500/50' : 'border-slate-800'} rounded-xl px-4 py-3">
             <div class="flex items-center gap-3 min-w-0">
               <span class="w-7 h-7 rounded-xl bg-slate-900 border border-slate-700 text-xs font-black flex items-center justify-center ${idx === 0 ? 'text-amber-300' : idx === 1 ? 'text-slate-200' : idx === 2 ? 'text-amber-600' : 'text-slate-400'}">${idx + 1}</span>
@@ -1563,7 +1631,7 @@
               ${item.sessions} ses.
             </span>
           </div>
-        `).join('');
+        `).join('') : `<p class="text-xs text-slate-500">Todavía no hay participantes registrados.</p>`;
       }
 
       if (rankingViewer) rankingViewer.update(list);
@@ -1574,7 +1642,6 @@
       const breakdownGrid = document.getElementById('adminBreakdownGrid');
       const profilesGrid = document.getElementById('adminProfilesGrid');
 
-      // Protección: no mostrar ni renderizar datos si no es administrador
       if (!isAdminMode) {
         if (adminSection) adminSection.classList.add('hidden');
         if (breakdownGrid) breakdownGrid.innerHTML = '';
@@ -1586,20 +1653,7 @@
         adminSection.classList.remove('hidden');
       }
 
-      // Reunir TODOS los participantes conocidos (PARTICIPANTS + perfiles + actividades)
-      const allIds = new Set([
-        ...PARTICIPANTS.map(p => p.id),
-        ...Object.keys(state.profiles || {}),
-        ...state.activities.map(a => a.userId)
-      ]);
-      const allParticipants = Array.from(allIds).map(id => {
-        const base = PARTICIPANTS.find(p => p.id === id);
-        const prof = getUserProfile(id);
-        return {
-          id,
-          name: (prof && prof.displayName) || (base && base.name) || id
-        };
-      });
+      const allParticipants = getAllParticipants();
 
       if (breakdownGrid) {
         breakdownGrid.innerHTML = allParticipants.map(p => {
@@ -1635,7 +1689,7 @@
             <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4 space-y-2.5 text-xs">
               <div class="flex items-center justify-between gap-2">
                 <p class="font-bold text-white truncate">${prof.displayName || p.name}</p>
-                <span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">${p.id}</span>
+                <span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 truncate max-w-[90px]">${p.id}</span>
               </div>
               <p class="text-[11px] text-amber-300 truncate">${prof.email ? prof.email : 'Sin correo registrado'}${prof.shareEmailAdmin === false ? ' (privado)' : ''}</p>
               <div class="flex items-center justify-between text-[11px] text-slate-400 pt-1 border-t border-slate-800/80">
@@ -1699,13 +1753,14 @@
       });
 
       if (calSelectedTitle) calSelectedTitle.textContent = `Día ${calSelectedDate}`;
+      const allUsers = getAllParticipants();
       const acts = state.activities.filter(a => a.date === calSelectedDate && (userFilter === 'all' || a.userId === userFilter));
       if (calDayActivities) {
         calDayActivities.innerHTML = acts.length
           ? acts.map(a => {
-              const p = PARTICIPANTS.find(x => x.id === a.userId);
+              const p = allUsers.find(x => x.id === a.userId);
               const sportTag = a.sport ? ` · ${a.sport}` : '';
-              return `<div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800"><span class="font-bold text-white">${p ? p.short : ''}:</span> ${MODALITIES[a.modality].label}${sportTag} (${a.minutes} min) <div class="text-slate-400">${a.note || ''}</div></div>`;
+              return `<div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800"><span class="font-bold text-white">${p ? p.short : 'Usuario'}:</span> ${MODALITIES[a.modality].label}${sportTag} (${a.minutes} min) <div class="text-slate-400">${a.note || ''}</div></div>`;
             }).join('')
           : `<p class="text-slate-500">Sin entrenamientos registrados.</p>`;
       }
@@ -1731,9 +1786,10 @@
       );
       list.sort((a, b) => sort === 'duration' ? b.minutes - a.minutes : (b.createdAt || 0) - (a.createdAt || 0));
 
+      const allUsers = getAllParticipants();
       const reactionsList = ['🔥', '💪', '👏'];
       document.getElementById('feedList').innerHTML = list.map(a => {
-        const p = PARTICIPANTS.find(x => x.id === a.userId) || { name: 'Participante', short: '?', color: 'from-slate-600 to-slate-500' };
+        const p = allUsers.find(x => x.id === a.userId) || { name: 'Participante', short: '?', color: 'from-slate-600 to-slate-500' };
         const m = MODALITIES[a.modality] || MODALITIES.fuerza;
         const initials = p.short.slice(0, 2).toUpperCase();
         const rMap = a.reactions || {};
@@ -1923,6 +1979,7 @@
           document.getElementById(`tab-${currentTab}`).classList.remove('hidden');
           if (currentTab === 'profile' && mainAvatarViewer) mainAvatarViewer.resize();
           if (currentTab === 'rankings' && rankingViewer) rankingViewer.resize();
+          if (currentTab === 'admin') renderAdminTab();
         });
       });
 
@@ -2022,11 +2079,11 @@
         e.preventDefault();
         const text = document.getElementById('calCommentText').value.trim();
         if (!text) return;
-        const p = PARTICIPANTS.find(x => x.id === state.activeUserId);
+        const prof = getUserProfile(state.activeUserId);
         if (!state.comments[calSelectedDate]) state.comments[calSelectedDate] = [];
         state.comments[calSelectedDate].push({
           userId: state.activeUserId,
-          author: p ? p.short : 'Tú',
+          author: (prof && prof.displayName) || 'Tú',
           text,
           visibility: document.getElementById('calCommentVisibility').value
         });
@@ -2038,34 +2095,6 @@
       ['feedModFilter', 'feedUserFilter', 'feedSort'].forEach(id => document.getElementById(id)?.addEventListener('change', renderFeedTab));
       document.getElementById('feedSearch')?.addEventListener('input', renderFeedTab);
 
-      document.getElementById('simulateOtherBtn')?.addEventListener('click', () => {
-        const others = PARTICIPANTS.filter(p => p.id !== state.activeUserId);
-        const p = others[Math.floor(Math.random() * others.length)];
-        const mods = Object.keys(MODALITIES);
-        const mod = mods[Math.floor(Math.random() * mods.length)];
-        const sports = SPORTS_BY_MODALITY[mod] || ['Otro'];
-        const sport = sports[Math.floor(Math.random() * sports.length)];
-        const minutes = 25 + Math.floor(Math.random() * 40);
-        state.activities.unshift({
-          id: 'a' + Date.now(),
-          userId: p.id,
-          date: isoToday(0),
-          modality: mod,
-          sport,
-          minutes,
-          note: `Actividad simulada de ${p.short}`,
-          createdAt: Date.now(),
-          reactions: {}
-        });
-        state.notifications.unshift({
-          userId: p.id,
-          text: `${p.short} registró ${sport} (${minutes} min)`
-        });
-        saveState();
-        renderAll();
-        showToast(`Actividad simulada de ${p.short}`);
-      });
-
       document.getElementById('notifBtn')?.addEventListener('click', () => {
         document.getElementById('notifDropdown')?.classList.toggle('hidden');
       });
@@ -2074,6 +2103,41 @@
       });
 
       const modal = document.getElementById('loginModal');
+      const authTabLoginBtn = document.getElementById('authTabLoginBtn');
+      const authTabRegisterBtn = document.getElementById('authTabRegisterBtn');
+      const loginForm = document.getElementById('loginForm');
+      const createAccountForm = document.getElementById('createAccountForm');
+      const authErrorMsg = document.getElementById('authErrorMsg');
+
+      const showAuthError = msg => {
+        if (!authErrorMsg) return;
+        if (msg) {
+          authErrorMsg.textContent = msg;
+          authErrorMsg.classList.remove('hidden');
+        } else {
+          authErrorMsg.textContent = '';
+          authErrorMsg.classList.add('hidden');
+        }
+      };
+
+      const switchAuthTab = mode => {
+        showAuthError('');
+        if (mode === 'login') {
+          authTabLoginBtn.className = 'py-1.5 rounded-lg text-xs font-bold bg-emerald-500 text-slate-950 transition';
+          authTabRegisterBtn.className = 'py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition';
+          loginForm?.classList.remove('hidden');
+          createAccountForm?.classList.add('hidden');
+        } else {
+          authTabRegisterBtn.className = 'py-1.5 rounded-lg text-xs font-bold bg-emerald-500 text-slate-950 transition';
+          authTabLoginBtn.className = 'py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition';
+          createAccountForm?.classList.remove('hidden');
+          loginForm?.classList.add('hidden');
+        }
+      };
+
+      authTabLoginBtn?.addEventListener('click', () => switchAuthTab('login'));
+      authTabRegisterBtn?.addEventListener('click', () => switchAuthTab('register'));
+
       document.getElementById('openLoginModalBtn')?.addEventListener('click', () => {
         currentTab = 'profile';
         document.querySelectorAll('.tab-btn').forEach(b => {
@@ -2087,24 +2151,67 @@
         document.getElementById('tab-profile')?.classList.remove('hidden');
         if (mainAvatarViewer) mainAvatarViewer.resize();
       });
-      document.getElementById('openUserSwitchModalBtn')?.addEventListener('click', () => {
-        if (modal) modal.classList.remove('hidden');
-        if (loginAvatarViewer) loginAvatarViewer.resize();
+
+      document.getElementById('logoutBtn')?.addEventListener('click', async () => {
+        if (window.Reto365Cloud && window.Reto365Cloud.enabled) {
+          await window.Reto365Cloud.logout();
+        }
+        isAdminMode = false;
+        syncAdminUI();
+        showToast('Sesión cerrada');
       });
-      document.getElementById('closeLoginModalBtn')?.addEventListener('click', () => modal?.classList.add('hidden'));
-      document.getElementById('enterAppFromLoginBtn')?.addEventListener('click', () => modal?.classList.add('hidden'));
 
-      document.getElementById('createAccountForm')?.addEventListener('submit', e => {
+      loginForm?.addEventListener('submit', async e => {
         e.preventDefault();
-        const nameInput = document.getElementById('newUserName');
-        const emailInput = document.getElementById('newUserEmail');
-        const name = (nameInput?.value || '').trim();
-        const email = (emailInput?.value || '').trim();
-        if (!name) return;
+        showAuthError('');
+        if (!window.Reto365Cloud || !window.Reto365Cloud.enabled) {
+          showAuthError('Firebase no está disponible en este entorno.');
+          return;
+        }
+        const email = (document.getElementById('loginEmail')?.value || '').trim();
+        const password = document.getElementById('loginPassword')?.value || '';
+        const btn = document.getElementById('loginSubmitBtn');
+        if (btn) btn.textContent = 'Entrando...';
 
-        const newId = 'u' + Date.now();
+        const res = await window.Reto365Cloud.login(email, password);
+        if (btn) btn.textContent = 'Entrar a mi cuenta';
+        if (!res.ok) {
+          showAuthError(res.error);
+          return;
+        }
+        state.activeUserId = res.user.uid;
+        modal?.classList.add('hidden');
+        renderAll();
+        showToast('¡Sesión iniciada!');
+      });
+
+      createAccountForm?.addEventListener('submit', async e => {
+        e.preventDefault();
+        showAuthError('');
+        if (!window.Reto365Cloud || !window.Reto365Cloud.enabled) {
+          showAuthError('Firebase no está disponible en este entorno.');
+          return;
+        }
+        const name = (document.getElementById('newUserName')?.value || '').trim();
+        const email = (document.getElementById('newUserEmail')?.value || '').trim();
+        const password = document.getElementById('newUserPassword')?.value || '';
+        const btn = document.getElementById('registerSubmitBtn');
+        if (!name || !email || password.length < 6) {
+          showAuthError('Completa tu nombre, correo y una contraseña de al menos 6 caracteres.');
+          return;
+        }
+        if (btn) btn.textContent = 'Creando cuenta...';
+
+        const res = await window.Reto365Cloud.register(email, password);
+        if (btn) btn.textContent = 'Crear cuenta privada y entrar';
+        if (!res.ok) {
+          showAuthError(res.error);
+          return;
+        }
+
+        const uid = res.user.uid;
         if (!state.profiles) state.profiles = {};
-        state.profiles[newId] = {
+        state.profiles[uid] = {
           displayName: name,
           email,
           muscleMass: 35.0,
@@ -2117,7 +2224,7 @@
           shareEmailAdmin: true
         };
         if (!state.avatars) state.avatars = {};
-        state.avatars[newId] = {
+        state.avatars[uid] = {
           gender: 'male',
           skin: AVATAR_SKIN_TONES[1],
           hair: AVATAR_HAIR_COLORS[0],
@@ -2126,13 +2233,37 @@
           accessory: 'none',
           shirtColor: '#10b981'
         };
-        state.activeUserId = newId;
-        if (nameInput) nameInput.value = '';
-        if (emailInput) emailInput.value = '';
+        state.activeUserId = uid;
         saveState();
         renderAll();
         modal?.classList.add('hidden');
-        showToast(`¡Bienvenido, ${name}! Cuenta creada y guardada.`);
+        showToast(`¡Bienvenido, ${name}! Tu cuenta privada está lista.`);
+      });
+
+      const adminModal = document.getElementById('adminPasswordModal');
+      const adminInput = document.getElementById('adminPasswordInput');
+      const adminErr = document.getElementById('adminPasswordError');
+      const adminTabBtn = document.getElementById('adminTabBtn');
+      const adminLockIcon = document.getElementById('adminLockIcon');
+
+      const syncAdminUI = () => {
+        if (adminTabBtn) adminTabBtn.classList.toggle('hidden', !isAdminMode);
+        if (adminLockIcon) adminLockIcon.textContent = isAdminMode ? '🔓' : '🔒';
+        renderAdminTab();
+      };
+
+      document.getElementById('adminLockBtn')?.addEventListener('click', () => {
+        if (isAdminMode) {
+          isAdminMode = false;
+          if (currentTab === 'admin') document.querySelector('.tab-btn[data-tab="progress"]')?.click();
+          syncAdminUI();
+          showToast('Modo administrador desactivado');
+        } else {
+          if (adminInput) adminInput.value = '';
+          adminErr?.classList.add('hidden');
+          adminModal?.classList.remove('hidden');
+          setTimeout(() => adminInput?.focus(), 50);
+        }
       });
 
       document.getElementById('closeAdminModalBtn')?.addEventListener('click', () => adminModal?.classList.add('hidden'));
@@ -2215,6 +2346,7 @@
           prof.notifsEnabled = document.getElementById('profNotifsEnabled').checked;
           prof.shareEmailAdmin = document.getElementById('profShareEmailAdmin').checked;
           saveState();
+          renderUserSelectors();
           renderProgressTab();
           renderAdminTab();
           showToast('Perfil, masa muscular, peso y altura guardados');
@@ -2232,7 +2364,55 @@
       });
     }
 
-    window.onload = function () {
+    function connectFirebaseCloud() {
+      if (cloudInitialized || !window.Reto365Cloud) return;
+      cloudInitialized = true;
+      const loginModal = document.getElementById('loginModal');
+
+      window.Reto365Cloud.init(
+        remoteData => {
+          if (!remoteData || typeof remoteData !== 'object') return;
+          const currentUid = window.Reto365Cloud.user ? window.Reto365Cloud.user.uid : state.activeUserId;
+          state = {
+            ...createInitialState(),
+            ...state,
+            ...remoteData,
+            profiles: {
+              ...(remoteData.profiles || {}),
+              ...(state.profiles && state.profiles[currentUid] ? { [currentUid]: state.profiles[currentUid] } : {})
+            },
+            avatars: {
+              ...(remoteData.avatars || {}),
+              ...(state.avatars && state.avatars[currentUid] ? { [currentUid]: state.avatars[currentUid] } : {})
+            },
+            activeUserId: currentUid
+          };
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { /* ignore */ }
+          renderAll();
+        },
+        user => {
+          if (user) {
+            state.activeUserId = user.uid;
+            const prof = getUserProfile(user.uid);
+            if (!prof.email && user.email) prof.email = user.email;
+            if (!prof.displayName || prof.displayName === 'Mi Usuario') {
+              prof.displayName = (user.email || 'Participante').split('@')[0];
+            }
+            loginModal?.classList.add('hidden');
+            setCloudStatus('Sincronizado con Firebase', true);
+            renderAll();
+          } else {
+            setCloudStatus('Inicia sesión para sincronizar', false);
+            if (loginModal) {
+              loginModal.classList.remove('hidden');
+              if (loginAvatarViewer) loginAvatarViewer.resize();
+            }
+          }
+        }
+      );
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
       document.getElementById('actDate').value = isoToday(0);
       populateSportSelect();
       mainAvatarViewer = initAvatarViewer('avatar3dCanvas');
@@ -2241,28 +2421,12 @@
       bindEvents();
       renderAll();
 
-      // Conectar con Firebase si hay configuración disponible
-      if (window.Reto365Cloud) {
-        window.Reto365Cloud.init(remoteData => {
-          if (!remoteData || typeof remoteData !== 'object') return;
-          state = {
-            ...createInitialState(),
-            ...state,
-            ...remoteData,
-            activeUserId: state.activeUserId
-          };
-          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { /* ignore */ }
-          renderAll();
-        });
+      if (window.Reto365Cloud && window.Reto365Cloud.enabled) {
+        connectFirebaseCloud();
+      } else {
+        window.__reto365OnCloudReady = connectFirebaseCloud;
       }
-
-      // Abrir la pantalla de inicio de sesión automáticamente al cargar
-      const loginModal = document.getElementById('loginModal');
-      if (loginModal) {
-        loginModal.classList.remove('hidden');
-        if (loginAvatarViewer) loginAvatarViewer.resize();
-      }
-    };
+    });
   </script>
 </body>
 </html>
