@@ -812,6 +812,7 @@
     let currentTab = 'progress';
     let currentRankMod = 'general';
     let isAdminMode = false;
+    let isAuthenticatedUser = false;
     let calYear = new Date().getFullYear();
     let calMonth = new Date().getMonth();
     let calSelectedDate = isoToday(0);
@@ -831,7 +832,7 @@
 
     function saveState() {
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { /* ignore */ }
-      if (window.Reto365Cloud && window.Reto365Cloud.enabled && window.Reto365Cloud.ready) {
+      if (isAuthenticatedUser && window.Reto365Cloud && window.Reto365Cloud.enabled && window.Reto365Cloud.ready) {
         window.Reto365Cloud.save(state);
       }
     }
@@ -2373,15 +2374,23 @@
       const showLoginScreen = () => {
         if (!loginModal) return;
         loginModal.classList.remove('hidden');
+        document.body.classList.add('overflow-hidden');
         if (loginAvatarViewer) loginAvatarViewer.resize();
       };
 
-      // Mostrar siempre la pantalla inicial hasta confirmar sesión activa
+      const hideLoginScreen = () => {
+        if (!loginModal) return;
+        loginModal.classList.add('hidden');
+        document.body.classList.remove('overflow-hidden');
+      };
+
+      // Mostrar siempre la pantalla inicial sin sesión activa hasta confirmar Auth real
+      isAuthenticatedUser = false;
       showLoginScreen();
 
       window.Reto365Cloud.init(
         remoteData => {
-          if (!remoteData || typeof remoteData !== 'object') return;
+          if (!remoteData || typeof remoteData !== 'object' || !isAuthenticatedUser) return;
           const currentUid = window.Reto365Cloud.user ? window.Reto365Cloud.user.uid : state.activeUserId;
           state = {
             ...createInitialState(),
@@ -2402,16 +2411,19 @@
         },
         user => {
           if (user) {
+            isAuthenticatedUser = true;
             state.activeUserId = user.uid;
             const prof = getUserProfile(user.uid);
             if (!prof.email && user.email) prof.email = user.email;
             if (!prof.displayName || prof.displayName === 'Mi Usuario') {
               prof.displayName = (user.email || 'Participante').split('@')[0];
             }
-            loginModal?.classList.add('hidden');
+            hideLoginScreen();
             setCloudStatus('Sincronizado con Firebase', true);
             renderAll();
           } else {
+            isAuthenticatedUser = false;
+            isAdminMode = false;
             setCloudStatus('Inicia sesión para sincronizar', false);
             showLoginScreen();
           }
@@ -2421,6 +2433,7 @@
       // Respaldo por si el módulo de Firebase tarda o es bloqueado en el iframe
       setTimeout(() => {
         if (!window.Reto365Cloud?.user) {
+          isAuthenticatedUser = false;
           showLoginScreen();
         }
       }, 1200);
@@ -2433,6 +2446,8 @@
       loginAvatarViewer = initAvatarViewer('loginAvatarCanvas');
       rankingViewer = initRankingTowerViewer();
       bindEvents();
+      document.getElementById('loginModal')?.classList.remove('hidden');
+      document.body.classList.add('overflow-hidden');
       renderAll();
 
       if (window.Reto365Cloud && window.Reto365Cloud.enabled) {
