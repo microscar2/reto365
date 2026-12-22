@@ -14,148 +14,6 @@
     .scrollbar-thin::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
   </style>
 </head>
-<script>
-/* ARREGLO RETO 365: pegar justo antes de </body> */
-(() => {
-  const copy = o => JSON.parse(JSON.stringify(o ?? null));
-  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-  // Neutraliza HTML escrito por otros usuarios
-  const clean = o => JSON.parse(JSON.stringify(o), (k, v) => typeof v === 'string' ? v.replace(/</g, '‹').replace(/>/g, '›').replace(/"/g, '”') : v);
-  let base = copy(state), queue = Promise.resolve(), loaded = false, dirty = false;
-
-  // Aplica solo MIS cambios sobre los datos más recientes de la nube
-  function apply(d, before, after, me, now) {
-    d.activities ||= []; d.comments ||= {}; d.notifications ||= [];
-    const notify = (id, text) => { if (!d.notifications.some(n => n.id === id)) d.notifications.unshift({ id, userId: me, text, createdAt: now }); };
-    const name = clean(after.profiles?.[me]?.displayName || 'Alguien');
-    const old = new Map(before.activities.map(a => [a.id, a]));
-    for (const a of after.activities) {
-      const o = old.get(a.id);
-      if (!o) {
-        if (!d.activities.some(x => x.id === a.id)) d.activities.unshift(a);
-        notify('n' + a.id, clean(`${name} ha registrado ${a.sport} (${a.minutes} min)`));
-      } else if (!same(o.reactions, a.reactions)) {
-        const t = d.activities.find(x => x.id === a.id);
-        if (t) for (const [e, users] of Object.entries(a.reactions || {})) {
-          t.reactions ||= {};
-          const set = new Set(t.reactions[e]);
-          users.includes(me) ? set.add(me) : set.delete(me);
-          t.reactions[e] = [...set];
-        }
-      }
-    }
-    const gone = before.activities.filter(a => !after.activities.some(x => x.id === a.id)).map(a => a.id);
-    d.activities = d.activities.filter(a => !gone.includes(a.id));
-    d.notifications = d.notifications.filter(n => !gone.some(id => n.id === 'n' + id));
-    for (const [day, list] of Object.entries(after.comments)) {
-      const had = before.comments[day] || [];
-      list.slice(had.length).forEach((c, i) => {
-        (d.comments[day] ||= []).push(c);
-        if (c.visibility === 'public') notify(`c${now}-${i}-${me}`, clean(`${name} ha comentado el ${day}: ${c.text}`));
-      });
-    }
-    for (const k of ['profiles', 'avatars']) {
-      if (after[k]?.[me] && !same(before[k]?.[me], after[k][me])) (d[k] ||= {})[me] = after[k][me];
-    }
-    if (before.notifications.length && !after.notifications.length) (d.notifSeen ||= {})[me] = now;
-    d.notifications = d.notifications.slice(0, 60);
-    return d;
-  }
-
-  async function commit(fn) {
-    const b = window.Reto365Cloud.bridge;
-    const run = async (tx) => {
-      const s = await tx.get(b.docRef);
-      tx.set(b.docRef, fn(s.data() || {}));
-    };
-    if (b.mode === 'compat') return b.db.runTransaction(run);
-    const fs = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js');
-    return fs.runTransaction(b.db, run);
-  }
-
-  saveState = function () {
-    const me = state.activeUserId;
-    if (!isAuthenticatedUser || !me) return;
-    const before = base, after = copy(state), now = Date.now();
-    base = copy(state);
-    if (before.notifications.length && !after.notifications.length) {
-      state.notifSeen = { ...state.notifSeen, [me]: now };
-    }
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
-    queue = queue.then(() => commit(d => apply(d, before, after, me, now)))
-      .catch(e => { console.error(e); showToast('No se pudo guardar en la nube: ' + (e.code || e.message)); });
-  };
-
-  const unread = () => {
-    const me = state.activeUserId;
-    if (getUserProfile(me).notifsEnabled === false) return [];
-    return state.notifications.filter(n => n.userId !== me && (n.createdAt || 0) > (state.notifSeen?.[me] || 0));
-  };
-
-  renderNotifications = function () {
-    const list = unread(), badge = document.getElementById('notifBadge');
-    badge.textContent = list.length;
-    badge.classList.toggle('hidden', !list.length);
-    document.getElementById('notifList').innerHTML = list.length
-      ? list.map(n => `<div class="p-2 rounded-xl bg-slate-950 border border-slate-800">${n.text}</div>`).join('')
-      : '<p class="text-slate-500">Sin avisos nuevos.</p>';
-  };
-
-  function adopt(d) {
-    const me = window.Reto365Cloud.user?.uid;
-    if (!me || !isAuthenticatedUser) return;
-    const known = new Set(base.notifications.map(n => n.id));
-    for (const k of ['profiles', 'avatars']) state[k] = { ...state[k], ...copy(d[k] || {}) };
-    state.notifications = copy(d.notifications || []);
-    state.notifSeen = d.notifSeen || {};
-    base = copy(state);
-    renderAll();
-    const fresh = unread().filter(n => !known.has(n.id));
-    if (loaded && fresh.length) showToast('🔔 ' + fresh[0].text);
-    loaded = true;
-  }
-
-  // Fechas en hora local (antes se usaba UTC) y la racha no se pierde a medianoche
-  const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  isoToday = (n = 0) => { const d = new Date(); d.setDate(d.getDate() + n); return iso(d); };
-  calcStreak = set => {
-    const d = new Date(); let n = 0;
-    if (!set.has(iso(d))) d.setDate(d.getDate() - 1);
-    while (set.has(iso(d))) { n++; d.setDate(d.getDate() - 1); }
-    return n;
-  };
-  calSelectedDate = isoToday();
-
-  // Los filtros y el formulario de perfil ya no se reinician al llegar datos
-  const selectors = renderUserSelectors, profile = renderProfileTab;
-  renderUserSelectors = () => {
-    const els = ['calUserFilter', 'feedUserFilter'].map(id => document.getElementById(id));
-    const values = els.map(e => e.value);
-    selectors();
-    els.forEach((e, i) => { e.value = values[i] || 'all'; });
-  };
-  renderProfileTab = () => { if (!dirty) profile(); };
-
-  window.addEventListener('DOMContentLoaded', async () => {
-    const form = document.getElementById('profileForm');
-    form.addEventListener('input', () => { dirty = true; });
-    form.addEventListener('submit', () => { dirty = false; });
-    document.getElementById('adminPasswordError').textContent = 'Contraseña incorrecta.';
-    if (!await window.Reto365Cloud.ensureReady()) return;
-    const b = window.Reto365Cloud.bridge, subscribe = b.subscribeDoc;
-    b.subscribeDoc = (on, err) => subscribe(snap => {
-      const exists = typeof snap.exists === 'function' ? snap.exists() : snap.exists;
-      if (!exists) return;
-      const d = clean(snap.data());
-      on({ exists: true, data: () => d });
-      adopt(d);
-    }, err);
-  });
-})();
-</script>
-
-
-  
 <body class="bg-slate-950 text-slate-100 min-h-screen antialiased overflow-hidden">
 
   <!-- TOASTS -->
@@ -2694,5 +2552,147 @@
       }
     });
   </script>
+
+
+  <script>
+/* ARREGLO RETO 365: pegar justo antes de </body> */
+(() => {
+  const copy = o => JSON.parse(JSON.stringify(o ?? null));
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  // Neutraliza HTML escrito por otros usuarios
+  const clean = o => JSON.parse(JSON.stringify(o), (k, v) => typeof v === 'string' ? v.replace(/</g, '‹').replace(/>/g, '›').replace(/"/g, '”') : v);
+  let base = copy(state), queue = Promise.resolve(), loaded = false, dirty = false;
+
+  // Aplica solo MIS cambios sobre los datos más recientes de la nube
+  function apply(d, before, after, me, now) {
+    d.activities ||= []; d.comments ||= {}; d.notifications ||= [];
+    const notify = (id, text) => { if (!d.notifications.some(n => n.id === id)) d.notifications.unshift({ id, userId: me, text, createdAt: now }); };
+    const name = clean(after.profiles?.[me]?.displayName || 'Alguien');
+    const old = new Map(before.activities.map(a => [a.id, a]));
+    for (const a of after.activities) {
+      const o = old.get(a.id);
+      if (!o) {
+        if (!d.activities.some(x => x.id === a.id)) d.activities.unshift(a);
+        notify('n' + a.id, clean(`${name} ha registrado ${a.sport} (${a.minutes} min)`));
+      } else if (!same(o.reactions, a.reactions)) {
+        const t = d.activities.find(x => x.id === a.id);
+        if (t) for (const [e, users] of Object.entries(a.reactions || {})) {
+          t.reactions ||= {};
+          const set = new Set(t.reactions[e]);
+          users.includes(me) ? set.add(me) : set.delete(me);
+          t.reactions[e] = [...set];
+        }
+      }
+    }
+    const gone = before.activities.filter(a => !after.activities.some(x => x.id === a.id)).map(a => a.id);
+    d.activities = d.activities.filter(a => !gone.includes(a.id));
+    d.notifications = d.notifications.filter(n => !gone.some(id => n.id === 'n' + id));
+    for (const [day, list] of Object.entries(after.comments)) {
+      const had = before.comments[day] || [];
+      list.slice(had.length).forEach((c, i) => {
+        (d.comments[day] ||= []).push(c);
+        if (c.visibility === 'public') notify(`c${now}-${i}-${me}`, clean(`${name} ha comentado el ${day}: ${c.text}`));
+      });
+    }
+    for (const k of ['profiles', 'avatars']) {
+      if (after[k]?.[me] && !same(before[k]?.[me], after[k][me])) (d[k] ||= {})[me] = after[k][me];
+    }
+    if (before.notifications.length && !after.notifications.length) (d.notifSeen ||= {})[me] = now;
+    d.notifications = d.notifications.slice(0, 60);
+    return d;
+  }
+
+  async function commit(fn) {
+    const b = window.Reto365Cloud.bridge;
+    const run = async (tx) => {
+      const s = await tx.get(b.docRef);
+      tx.set(b.docRef, fn(s.data() || {}));
+    };
+    if (b.mode === 'compat') return b.db.runTransaction(run);
+    const fs = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js');
+    return fs.runTransaction(b.db, run);
+  }
+
+  saveState = function () {
+    const me = state.activeUserId;
+    if (!isAuthenticatedUser || !me) return;
+    const before = base, after = copy(state), now = Date.now();
+    base = copy(state);
+    if (before.notifications.length && !after.notifications.length) {
+      state.notifSeen = { ...state.notifSeen, [me]: now };
+    }
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    queue = queue.then(() => commit(d => apply(d, before, after, me, now)))
+      .catch(e => { console.error(e); showToast('No se pudo guardar en la nube: ' + (e.code || e.message)); });
+  };
+
+  const unread = () => {
+    const me = state.activeUserId;
+    if (getUserProfile(me).notifsEnabled === false) return [];
+    return state.notifications.filter(n => n.userId !== me && (n.createdAt || 0) > (state.notifSeen?.[me] || 0));
+  };
+
+  renderNotifications = function () {
+    const list = unread(), badge = document.getElementById('notifBadge');
+    badge.textContent = list.length;
+    badge.classList.toggle('hidden', !list.length);
+    document.getElementById('notifList').innerHTML = list.length
+      ? list.map(n => `<div class="p-2 rounded-xl bg-slate-950 border border-slate-800">${n.text}</div>`).join('')
+      : '<p class="text-slate-500">Sin avisos nuevos.</p>';
+  };
+
+  function adopt(d) {
+    const me = window.Reto365Cloud.user?.uid;
+    if (!me || !isAuthenticatedUser) return;
+    const known = new Set(base.notifications.map(n => n.id));
+    for (const k of ['profiles', 'avatars']) state[k] = { ...state[k], ...copy(d[k] || {}) };
+    state.notifications = copy(d.notifications || []);
+    state.notifSeen = d.notifSeen || {};
+    base = copy(state);
+    renderAll();
+    const fresh = unread().filter(n => !known.has(n.id));
+    if (loaded && fresh.length) showToast('🔔 ' + fresh[0].text);
+    loaded = true;
+  }
+
+  // Fechas en hora local (antes se usaba UTC) y la racha no se pierde a medianoche
+  const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  isoToday = (n = 0) => { const d = new Date(); d.setDate(d.getDate() + n); return iso(d); };
+  calcStreak = set => {
+    const d = new Date(); let n = 0;
+    if (!set.has(iso(d))) d.setDate(d.getDate() - 1);
+    while (set.has(iso(d))) { n++; d.setDate(d.getDate() - 1); }
+    return n;
+  };
+  calSelectedDate = isoToday();
+
+  // Los filtros y el formulario de perfil ya no se reinician al llegar datos
+  const selectors = renderUserSelectors, profile = renderProfileTab;
+  renderUserSelectors = () => {
+    const els = ['calUserFilter', 'feedUserFilter'].map(id => document.getElementById(id));
+    const values = els.map(e => e.value);
+    selectors();
+    els.forEach((e, i) => { e.value = values[i] || 'all'; });
+  };
+  renderProfileTab = () => { if (!dirty) profile(); };
+
+  window.addEventListener('DOMContentLoaded', async () => {
+    const form = document.getElementById('profileForm');
+    form.addEventListener('input', () => { dirty = true; });
+    form.addEventListener('submit', () => { dirty = false; });
+    document.getElementById('adminPasswordError').textContent = 'Contraseña incorrecta.';
+    if (!await window.Reto365Cloud.ensureReady()) return;
+    const b = window.Reto365Cloud.bridge, subscribe = b.subscribeDoc;
+    b.subscribeDoc = (on, err) => subscribe(snap => {
+      const exists = typeof snap.exists === 'function' ? snap.exists() : snap.exists;
+      if (!exists) return;
+      const d = clean(snap.data());
+      on({ exists: true, data: () => d });
+      adopt(d);
+    }, err);
+  });
+})();
+</script>
+
 </body>
 </html>
