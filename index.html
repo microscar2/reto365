@@ -6,7 +6,6 @@
   <title>Reto 365 - Vista Previa Interior</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     body { font-family: 'Inter', sans-serif; }
@@ -17,7 +16,7 @@
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen antialiased">
 
-  <!-- TOASTS (solo para notificaciones de OTROS participantes) -->
+  <!-- TOASTS -->
   <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
 
   <!-- MODAL LOGIN / AVATAR -->
@@ -45,6 +44,42 @@
     </div>
   </div>
 
+  <!-- MODAL CONTRASEÑA ADMIN -->
+  <div id="adminPasswordModal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <form id="adminPasswordForm" class="bg-slate-900 border border-amber-500/40 rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-extrabold text-white flex items-center gap-2">
+          <span>🔐</span> Acceso Administrador
+        </h2>
+        <button type="button" id="closeAdminModalBtn" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+      <p class="text-xs text-slate-400">Introduce la contraseña para consultar el tiempo total y el desglose por modalidades de todos los participantes.</p>
+      <div>
+        <label for="adminPasswordInput" class="block text-[11px] text-slate-400 mb-1">Contraseña</label>
+        <input id="adminPasswordInput" type="password" placeholder="Contraseña de admin" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400" required />
+        <p id="adminPasswordError" class="hidden text-[11px] text-rose-400 mt-1">Contraseña incorrecta. (Pista: admin365)</p>
+      </div>
+      <div class="flex items-center justify-end gap-2">
+        <button type="button" id="cancelAdminModalBtn" class="px-3 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-semibold hover:bg-slate-700">Cancelar</button>
+        <button type="submit" class="px-4 py-2 rounded-xl bg-amber-400 text-slate-950 text-xs font-bold hover:opacity-95">Entrar</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- MODAL CONFIRMAR ELIMINACIÓN -->
+  <div id="deleteConfirmModal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-rose-500/40 rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4">
+      <h2 class="text-base font-extrabold text-white flex items-center gap-2">
+        <span>🗑️</span> Eliminar actividad
+      </h2>
+      <p id="deleteConfirmText" class="text-xs text-slate-300">¿Seguro que quieres eliminar este entrenamiento?</p>
+      <div class="flex items-center justify-end gap-2">
+        <button type="button" id="cancelDeleteBtn" class="px-3 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-semibold hover:bg-slate-700">Cancelar</button>
+        <button type="button" id="confirmDeleteBtn" class="px-4 py-2 rounded-xl bg-rose-500 text-white text-xs font-bold hover:bg-rose-400 transition">Sí, eliminar</button>
+      </div>
+    </div>
+  </div>
+
   <!-- CABECERA -->
   <header class="sticky top-0 z-30 bg-slate-950/90 backdrop-blur border-b border-slate-800/80">
     <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
@@ -54,7 +89,7 @@
         </div>
         <div>
           <h1 class="text-lg font-extrabold tracking-tight text-white leading-none">Reto 365</h1>
-          <p class="text-[11px] text-slate-400 mt-0.5">Modo vista previa interior · Guardado local</p>
+          <p class="text-[11px] text-slate-400 mt-0.5">Versión final · Guardado local</p>
         </div>
       </div>
 
@@ -77,8 +112,12 @@
           </div>
         </div>
 
+        <button id="adminLockBtn" class="p-2 rounded-xl bg-slate-900 border border-amber-500/40 text-amber-300 hover:bg-amber-500/10 transition" title="Acceso Administrador">
+          <span id="adminLockIcon" class="text-base leading-none">🔒</span>
+        </button>
+
         <button id="openLoginModalBtn" class="px-3 py-2 rounded-xl bg-slate-900 border border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/10 text-xs font-semibold transition">
-          Login / Avatar
+          Perfil
         </button>
       </div>
     </div>
@@ -89,7 +128,7 @@
       <button data-tab="rankings" class="tab-btn px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition text-slate-400 hover:text-white hover:bg-slate-900">Rankings & Torres 3D</button>
       <button data-tab="calendar" class="tab-btn px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition text-slate-400 hover:text-white hover:bg-slate-900">Calendario</button>
       <button data-tab="feed" class="tab-btn px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition text-slate-400 hover:text-white hover:bg-slate-900">Actividad del Grupo</button>
-      <button data-tab="avatar" class="tab-btn px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition text-slate-400 hover:text-white hover:bg-slate-900">Avatar 3D</button>
+      <button id="adminTabBtn" data-tab="admin" class="tab-btn hidden px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition text-amber-300 hover:bg-amber-500/10 border border-amber-500/30">Admin (Tiempos)</button>
     </nav>
   </header>
 
@@ -97,21 +136,22 @@
 
     <!-- TAB: MI PROGRESO -->
     <section id="tab-progress" class="tab-panel space-y-6">
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
           <p class="text-xs text-slate-400">Racha general</p>
           <p id="kpiGeneralStreak" class="text-3xl font-extrabold text-emerald-400 mt-1">0 días</p>
           <p id="kpiBestStreak" class="text-[11px] text-slate-500 mt-1">Mejor: 0 días</p>
         </div>
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
-          <p class="text-xs text-slate-400">Días activos</p>
-          <p id="kpiActiveDays" class="text-3xl font-extrabold text-lime-400 mt-1">0</p>
-          <p class="text-[11px] text-slate-500 mt-1">Meta anual: 365 días</p>
-        </div>
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
-          <p class="text-xs text-slate-400">Minutos totales</p>
-          <p id="kpiTotalMinutes" class="text-3xl font-extrabold text-white mt-1">0</p>
-          <p id="kpiTotalSessions" class="text-[11px] text-slate-500 mt-1">0 sesiones</p>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 relative overflow-hidden">
+          <div class="flex items-center justify-between gap-2">
+            <p class="text-xs text-slate-400">Masa muscular actual</p>
+            <span id="kpiMuscleBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-lime-500/20 text-lime-300 border border-lime-500/30">En forma</span>
+          </div>
+          <p id="kpiMuscleValue" class="text-3xl font-extrabold text-lime-400 mt-1">--</p>
+          <div class="w-full h-2.5 bg-slate-800 rounded-full mt-2 overflow-hidden">
+            <div id="kpiMuscleBar" class="h-full bg-gradient-to-r from-amber-400 via-lime-400 to-emerald-400 rounded-full transition-all duration-500" style="width:0%"></div>
+          </div>
+          <p id="kpiMuscleHint" class="text-[11px] text-slate-500 mt-1.5">Actualízalo desde tu Perfil</p>
         </div>
         <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
           <p class="text-xs text-slate-400">Progreso anual</p>
@@ -122,13 +162,11 @@
         </div>
       </div>
 
-      <!-- RACHAS INDEPENDIENTES POR MODALIDAD -->
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
         <h2 class="text-sm font-bold text-white mb-3">Rachas independientes por modalidad</h2>
         <div id="modalityStreaksGrid" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
       </div>
 
-      <!-- REGISTRAR ACTIVIDAD + MAPA 28 DIAS -->
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <form id="activityForm" class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
           <h2 class="text-sm font-bold text-white">Registrar entrenamiento</h2>
@@ -142,13 +180,19 @@
               </select>
             </div>
             <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Deporte / Actividad</label>
+              <select id="actSport" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white"></select>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
               <label class="block text-[11px] text-slate-400 mb-1">Duración (min)</label>
               <input id="actMinutes" type="number" min="5" max="300" value="45" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" required />
             </div>
-          </div>
-          <div>
-            <label class="block text-[11px] text-slate-400 mb-1">Fecha</label>
-            <input id="actDate" type="date" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" required />
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Fecha</label>
+              <input id="actDate" type="date" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" required />
+            </div>
           </div>
           <div>
             <label class="block text-[11px] text-slate-400 mb-1">Nota breve</label>
@@ -170,6 +214,18 @@
             <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-emerald-500"></span>Activo</span>
           </div>
         </div>
+      </div>
+
+      <!-- TUS ACTIVIDADES REGISTRADAS (PARA REVISAR / ELIMINAR) -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold text-white">Tus actividades registradas</h2>
+            <p class="text-[11px] text-slate-400">Revisa lo que has añadido hoy o recientemente y elimínalo si te equivocaste.</p>
+          </div>
+          <span id="myActivitiesCountBadge" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-slate-800 text-slate-300">0</span>
+        </div>
+        <div id="myActivitiesList" class="space-y-2"></div>
       </div>
     </section>
 
@@ -194,6 +250,31 @@
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
         <h2 class="text-sm font-bold text-white mb-4">Clasificación</h2>
         <div id="rankingList" class="space-y-2"></div>
+      </div>
+    </section>
+
+    <!-- TAB: ADMIN (TIEMPOS Y DESGLOSE) -->
+    <section id="tab-admin" class="tab-panel hidden space-y-6">
+      <div class="bg-slate-900 border border-amber-500/30 rounded-2xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-extrabold text-white">Panel de Administrador · Tiempos de Participantes</h2>
+            <p class="text-xs text-slate-400">Vista privada: tiempo total y desglose por Fuerza, Cardio y Flexibilidad (oculto en el ranking público).</p>
+          </div>
+          <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">Solo Admin</span>
+        </div>
+        <div id="adminBreakdownGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+
+      <div class="bg-slate-900 border border-amber-500/30 rounded-2xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-extrabold text-white">Datos de Perfil de los Participantes</h2>
+            <p class="text-xs text-slate-400">Consulta el correo, nombre visible, objetivo semanal y ajustes generales de cada concursante.</p>
+          </div>
+          <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-800 text-amber-300 border border-amber-500/30">Perfiles</span>
+        </div>
+        <div id="adminProfilesGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
       </div>
     </section>
 
@@ -250,7 +331,7 @@
             <option value="flex">Flexibilidad</option>
           </select>
           <select id="feedUserFilter" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white"></select>
-          <input id="feedSearch" type="text" placeholder="Buscar nota..." class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white w-44" />
+          <input id="feedSearch" type="text" placeholder="Buscar nota o deporte..." class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white w-48" />
           <select id="feedSort" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white">
             <option value="recent">Más recientes</option>
             <option value="duration">Mayor duración</option>
@@ -260,63 +341,29 @@
           + Simular actividad de otro
         </button>
       </div>
-      <div id="feedList" class="space-y-3"></div>
+      <div id="feedList" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
     </section>
 
-    <!-- TAB: AVATAR 3D -->
-    <section id="tab-avatar" class="tab-panel hidden space-y-6">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div class="lg:col-span-5 bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col gap-3">
-          <div class="flex items-center justify-between">
-            <h2 class="text-sm font-bold text-white">Tu Avatar 3D <span class="text-emerald-400 font-normal">(Chibi / Cozy)</span></h2>
+    <!-- TAB: PERFIL UNIFICADO (AVATAR 3D + AJUSTES) -->
+    <section id="tab-profile" class="tab-panel hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+        <!-- COLUMNA IZQUIERDA: DISEÑO DEL PERSONAJE 3D -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col gap-4">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-sm font-bold text-white">Tu Avatar 3D</h2>
             <div class="flex items-center gap-2">
-              <button id="toggleSketchfabBtn" type="button" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-slate-200 hover:border-emerald-400 transition">Ver Sketchfab</button>
-              <span id="avatarUnlockedBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300"></span>
+              <button id="toggleAvatarSpinBtn" class="text-[11px] font-semibold px-2.5 py-1 rounded-full border border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700 transition">Giro: OFF</button>
+              <span id="avatarGenderBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300">Hombre</span>
             </div>
           </div>
           <div class="w-full h-96 rounded-2xl bg-gradient-to-b from-slate-800/70 to-slate-950 border border-slate-800 overflow-hidden relative">
             <canvas id="avatar3dCanvas" class="w-full h-full"></canvas>
-            <div id="sketchfabEmbedContainer" class="hidden absolute inset-0 bg-slate-950 flex flex-col">
-              <iframe title="Ready Player Me Harry Potter" class="w-full flex-1 border-0" allowfullscreen mozallowfullscreen="true" webkitallowfullscreen="true" allow="autoplay; fullscreen; xr-spatial-tracking" xr-spatial-tracking execution-while-out-of-viewport execution-while-not-rendered web-share src="https://sketchfab.com/models/04818b45a02c4420ac5c178e4bc0f298/embed?ui_watermark_link=0&ui_watermark=0&ui_theme=dark"></iframe>
-              <p class="text-[10px] text-center text-slate-400 py-1.5 bg-slate-900 border-t border-slate-800">
-                <a href="https://sketchfab.com/3d-models/ready-player-me-harry-potter-04818b45a02c4420ac5c178e4bc0f298" target="_blank" rel="nofollow" class="font-semibold text-emerald-400 hover:underline">Ready Player Me Harry Potter</a> by <a href="https://sketchfab.com/readyplayerme" target="_blank" rel="nofollow" class="font-semibold text-emerald-400 hover:underline">Ready Player Me</a> on <a href="https://sketchfab.com" target="_blank" rel="nofollow" class="text-slate-300 hover:underline">Sketchfab</a>
-              </p>
-            </div>
             <span id="avatarDragHint" class="absolute bottom-2 inset-x-0 text-center text-[11px] text-slate-400 pointer-events-none">Arrastra para rotar 360°</span>
-            <span id="glbStatusBadge" class="hidden absolute top-2 left-2 px-2.5 py-1 rounded-full bg-slate-950/80 border border-emerald-500/40 text-[10px] font-semibold text-emerald-300"></span>
-          </div>
-
-          <!-- CARGADOR DE MODELOS 3D REALES (.glb / .gltf) -->
-          <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3 space-y-2">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-[11px] font-bold text-slate-200">Modelo 3D externo (.glb / .gltf)</span>
-              <button id="resetToChibiBtn" type="button" class="text-[10px] text-slate-400 hover:text-emerald-400 font-semibold">Restaurar Chibi</button>
-            </div>
-            <div class="flex gap-2">
-              <input id="glbUrlInput" type="url" placeholder="https://.../avatar.glb" class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1.5 text-[11px] text-white focus:outline-none focus:border-emerald-400" />
-              <button id="loadGlbUrlBtn" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-500 text-slate-950 text-[11px] font-bold hover:opacity-90">Cargar</button>
-            </div>
-            <div class="flex items-center gap-2 flex-wrap">
-              <label class="cursor-pointer px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-700 hover:border-emerald-400 text-[11px] font-semibold text-slate-200">
-                Subir .glb local
-                <input id="glbFileInput" type="file" accept=".glb,.gltf" class="hidden" />
-              </label>
-              <button id="loadLocalGltfBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-sky-500/20 border border-sky-500/40 text-sky-300 hover:bg-sky-500/30 text-[11px] font-semibold">
-                Cargar mi scene.gltf
-              </button>
-              <button id="loadSampleGlbBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-lime-400/20 border border-lime-400/40 text-lime-300 hover:bg-lime-400/30 text-[11px] font-semibold">
-                Probar modelo de ejemplo
-              </button>
-            </div>
-            <p class="text-[10px] text-slate-500 leading-relaxed">
-              Para usar <strong>scene.gltf</strong> en GitHub Pages, sube la carpeta <code class="text-slate-300">modelos/avatar/</code> (con <code class="text-slate-300">scene.gltf</code>, <code class="text-slate-300">scene.bin</code> y <code class="text-slate-300">textures/</code>) junto a <code class="text-slate-300">index.html</code>.
-            </p>
-          </div>
           </div>
 
           <div class="grid grid-cols-2 gap-2">
-            <button data-gender="male" class="gender-btn py-2 rounded-xl text-xs font-bold border transition">Hombre</button>
-            <button data-gender="female" class="gender-btn py-2 rounded-xl text-xs font-bold border transition">Mujer</button>
+            <button data-gender="male" class="gender-btn py-2.5 rounded-xl text-xs font-bold border transition">Hombre</button>
+            <button data-gender="female" class="gender-btn py-2.5 rounded-xl text-xs font-bold border transition">Mujer</button>
           </div>
           <div>
             <p class="text-[11px] text-slate-400 mb-1.5">Tono de piel</p>
@@ -326,83 +373,335 @@
             <p class="text-[11px] text-slate-400 mb-1.5">Color de pelo</p>
             <div id="avatarHairPicker" class="flex gap-2 flex-wrap"></div>
           </div>
+          <div class="pt-3 border-t border-slate-800 space-y-3">
+            <div class="flex items-center justify-between">
+              <p class="text-xs font-bold text-white">Coleccionables</p>
+              <span class="text-[10px] text-emerald-400 font-semibold">Cambia tu aspecto</span>
+            </div>
+            <div>
+              <p class="text-[11px] text-slate-400 mb-1.5">Tamaño de cabeza</p>
+              <div id="collectibleHeadPicker" class="grid grid-cols-3 gap-2"></div>
+            </div>
+            <div>
+              <p class="text-[11px] text-slate-400 mb-1.5">Peinado</p>
+              <div id="collectibleHairPicker" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+            </div>
+            <div>
+              <p class="text-[11px] text-slate-400 mb-1.5">Accesorios</p>
+              <div id="collectibleAccessoryPicker" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+            </div>
+            <div id="collectibleAccessoryColorWrap" class="hidden">
+              <p class="text-[11px] text-slate-400 mb-1.5">Color del accesorio</p>
+              <div id="collectibleAccessoryColorPicker" class="flex gap-2 flex-wrap"></div>
+            </div>
+            <div>
+              <p class="text-[11px] text-slate-400 mb-1.5">Color de camiseta</p>
+              <div id="collectibleShirtPicker" class="flex gap-2 flex-wrap"></div>
+            </div>
+          </div>
         </div>
 
-        <div class="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col gap-4">
-          <div class="flex flex-wrap gap-2">
-            <button data-wcat="top" class="wcat-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-500 text-slate-950">Camisetas / Anime</button>
-            <button data-wcat="bottom" class="wcat-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300">Pantalones</button>
-            <button data-wcat="shoes" class="wcat-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300">Zapatillas</button>
-            <button data-wcat="accessory" class="wcat-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300">Accesorios</button>
+        <!-- COLUMNA DERECHA: AJUSTES DE CUENTA Y PERFIL -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
+            <div>
+              <h2 class="text-base font-extrabold text-white">Mi Perfil y Ajustes de Cuenta</h2>
+              <p class="text-xs text-slate-400 mt-0.5">Actualiza tu correo, nombre visible y preferencias generales en el reto.</p>
+            </div>
+            <span id="profileUserIdBadge" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">u1</span>
           </div>
-          <div id="wardrobeGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[460px] overflow-y-auto scrollbar-thin pr-1"></div>
+
+          <form id="profileForm" class="space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="profDisplayName" class="block text-[11px] text-slate-400 mb-1">Nombre visible</label>
+                <input id="profDisplayName" type="text" placeholder="Tu nombre" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-400" required />
+              </div>
+              <div>
+                <label for="profEmail" class="block text-[11px] text-slate-400 mb-1">Correo electrónico (opcional)</label>
+                <input id="profEmail" type="email" placeholder="nombre@ejemplo.com (opcional)" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-400" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <label for="profMuscleMass" class="block text-[11px] font-semibold text-slate-300">Masa muscular actual</label>
+                  <select id="profMuscleUnit" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-0.5 text-[11px] text-emerald-300 font-bold focus:outline-none">
+                    <option value="kg">kg</option>
+                    <option value="%">%</option>
+                  </select>
+                </div>
+                <div class="flex items-center gap-3">
+                  <input id="profMuscleMass" type="number" step="0.1" min="10" max="120" value="35.0" class="w-24 bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-sm font-bold text-lime-400 focus:outline-none focus:border-emerald-400" required />
+                  <input id="profMuscleRange" type="range" min="15" max="70" step="0.5" value="35" class="flex-1 accent-lime-400 cursor-pointer" />
+                </div>
+                <div class="flex items-center justify-between text-[10px] text-slate-500">
+                  <span>Bajo</span>
+                  <span id="profMusclePreviewBadge" class="text-lime-300 font-semibold">Buen nivel</span>
+                  <span>Alto</span>
+                </div>
+              </div>
+              <div>
+                <label for="profFavModality" class="block text-[11px] text-slate-400 mb-1">Modalidad favorita</label>
+                <select id="profFavModality" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-400">
+                  <option value="fuerza">Fuerza</option>
+                  <option value="cardio">Resistencia / Cardio</option>
+                  <option value="flex">Flexibilidad</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label for="profBio" class="block text-[11px] text-slate-400 mb-1">Estado / Motivación</label>
+              <input id="profBio" type="text" placeholder="Ej: A por los 365 días sin fallar 💪" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-400" />
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <label for="profWeight" class="block text-[11px] font-semibold text-slate-300">Peso actual</label>
+                  <span class="text-[11px] text-sky-300 font-bold">kg</span>
+                </div>
+                <div class="flex items-center gap-3">
+                  <input id="profWeight" type="number" step="0.1" min="30" max="200" value="70.0" class="w-24 bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-sm font-bold text-sky-400 focus:outline-none focus:border-sky-400" required />
+                  <input id="profWeightRange" type="range" min="35" max="150" step="0.5" value="70" class="flex-1 accent-sky-400 cursor-pointer" />
+                </div>
+                <div class="flex items-center justify-between text-[10px] text-slate-500">
+                  <span>35 kg</span>
+                  <span id="profWeightPreview" class="text-sky-300 font-semibold">70.0 kg</span>
+                  <span>150 kg</span>
+                </div>
+              </div>
+
+              <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <label for="profHeight" class="block text-[11px] font-semibold text-slate-300">Altura</label>
+                  <span class="text-[11px] text-purple-300 font-bold">cm</span>
+                </div>
+                <div class="flex items-center gap-3">
+                  <input id="profHeight" type="number" step="1" min="120" max="230" value="175" class="w-24 bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-sm font-bold text-purple-400 focus:outline-none focus:border-purple-400" required />
+                  <input id="profHeightRange" type="range" min="140" max="215" step="1" value="175" class="flex-1 accent-purple-400 cursor-pointer" />
+                </div>
+                <div class="flex items-center justify-between text-[10px] text-slate-500">
+                  <span>140 cm</span>
+                  <span id="profHeightPreview" class="text-purple-300 font-semibold">175 cm</span>
+                  <span>215 cm</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="pt-3 border-t border-slate-800 space-y-3">
+              <p class="text-xs font-bold text-slate-200">Ajustes generales</p>
+              <label class="flex items-center justify-between gap-3 bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 cursor-pointer">
+                <div>
+                  <p class="text-xs font-semibold text-white">Notificaciones del grupo</p>
+                  <p class="text-[11px] text-slate-400">Recibir avisos cuando otros participantes registren actividad.</p>
+                </div>
+                <input id="profNotifsEnabled" type="checkbox" class="w-4 h-4 accent-emerald-500 rounded" />
+              </label>
+              <label class="flex items-center justify-between gap-3 bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 cursor-pointer">
+                <div>
+                  <p class="text-xs font-semibold text-white">Mostrar correo al administrador</p>
+                  <p class="text-[11px] text-slate-400">Permite al administrador contactar contigo para avisos del reto.</p>
+                </div>
+                <input id="profShareEmailAdmin" type="checkbox" class="w-4 h-4 accent-emerald-500 rounded" checked />
+              </label>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+              <button type="button" id="openUserSwitchModalBtn" class="px-4 py-2.5 rounded-xl bg-slate-800 text-slate-200 hover:bg-slate-700 font-semibold text-xs transition">
+                Cambiar participante
+              </button>
+              <button type="submit" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-lime-400 text-slate-950 font-bold text-xs hover:opacity-95 transition">
+                Guardar cambios de perfil
+              </button>
+            </div>
+          </form>
         </div>
       </div>
     </section>
   </main>
 
+  <script type="module">
+    // =========================================================================
+    // INTEGRACIÓN FIREBASE (LISTA PARA PEGAR TU firebaseConfig)
+    // =========================================================================
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const APP_ID = typeof __app_id !== 'undefined' ? __app_id : 'reto-365-default';
+    let FIREBASE_CONFIG = null;
+
+    // 1) Si el entorno inyecta __firebase_config lo usamos automáticamente
+    if (typeof __firebase_config !== 'undefined') {
+      try { FIREBASE_CONFIG = JSON.parse(__firebase_config); } catch (e) { console.warn('__firebase_config inválido:', e); }
+    } else {
+      // 2) Configuración de Firebase (reto365-69e2c)
+      FIREBASE_CONFIG = {
+        apiKey: "AIzaSyDhu5SwHyFu3jM2VllABCAhw0oxKLuRZzI",
+        authDomain: "reto365-69e2c.firebaseapp.com",
+        projectId: "reto365-69e2c",
+        storageBucket: "reto365-69e2c.firebasestorage.app",
+        messagingSenderId: "771970889075",
+        appId: "1:771970889075:web:1e39fc5ae1b55ab8734106"
+      };
+    }
+
+    window.Reto365Cloud = {
+      enabled: false,
+      ready: false,
+      db: null,
+      auth: null,
+      user: null,
+      docRef: null,
+      async init(onRemoteState) {
+        if (!FIREBASE_CONFIG) {
+          console.info('Reto 365: Sin firebaseConfig, funcionando en modo local.');
+          return;
+        }
+        try {
+          const app = initializeApp(FIREBASE_CONFIG);
+          this.auth = getAuth(app);
+          this.db = getFirestore(app);
+
+          // Autenticación obligatoria antes de cualquier consulta a Firestore
+          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+            await signInWithCustomToken(this.auth, __initial_auth_token);
+          } else {
+            await signInAnonymously(this.auth);
+          }
+          this.user = this.auth.currentUser;
+          if (!this.user) return;
+
+          // Ruta estricta recomendada para datos compartidos del grupo
+          this.docRef = doc(this.db, 'artifacts', APP_ID, 'public', 'data', 'reto365_state', 'shared');
+          this.enabled = true;
+          this.ready = true;
+
+          onSnapshot(
+            this.docRef,
+            snap => {
+              if (snap.exists() && typeof onRemoteState === 'function') {
+                onRemoteState(snap.data());
+              }
+            },
+            err => console.error('Error escuchando Firestore:', err)
+          );
+          console.info('Reto 365: Conectado a Firebase Firestore en tiempo real.');
+        } catch (err) {
+          console.error('Error inicializando Firebase:', err);
+        }
+      },
+      async save(stateObj) {
+        if (!this.enabled || !this.ready || !this.user || !this.docRef) return;
+        try {
+          await setDoc(this.docRef, {
+            ...stateObj,
+            updatedAt: Date.now()
+          }, { merge: true });
+        } catch (err) {
+          console.error('Error guardando en Firestore:', err);
+        }
+      }
+    };
+  </script>
+
   <script>
     // =========================================================================
     // 1. CONFIGURACIÓN Y ESTADO
     // =========================================================================
-    const STORAGE_KEY = 'reto365_preview_v5';
+    const STORAGE_KEY = 'reto365_final_v1';
+    const ADMIN_PASSCODE = 'admin365';
     const MODALITIES = {
-      fuerza: { label: 'Fuerza', color: '#f59e0b', badge: 'bg-amber-500/20 text-amber-300 border-amber-500/30' },
-      cardio: { label: 'Resistencia / Cardio', color: '#38bdf8', badge: 'bg-sky-500/20 text-sky-300 border-sky-500/30' },
-      flex:   { label: 'Flexibilidad', color: '#a855f7', badge: 'bg-purple-500/20 text-purple-300 border-purple-500/30' }
+      fuerza: { label: 'Fuerza', icon: '🏋️', color: '#f59e0b', badge: 'bg-amber-500/20 text-amber-300 border-amber-500/30', border: 'hover:border-amber-500/40' },
+      cardio: { label: 'Resistencia / Cardio', icon: '🏃', color: '#38bdf8', badge: 'bg-sky-500/20 text-sky-300 border-sky-500/30', border: 'hover:border-sky-500/40' },
+      flex:   { label: 'Flexibilidad', icon: '🧘', color: '#a855f7', badge: 'bg-purple-500/20 text-purple-300 border-purple-500/30', border: 'hover:border-purple-500/40' }
     };
+    const SPORTS_BY_MODALITY = {
+      fuerza: ['Gimnasio / Pesas', 'Calistenia', 'CrossFit / Funcional', 'Escalada', 'Entrenamiento en casa', 'Otro'],
+      cardio: ['Running / Correr', 'Ciclismo / Bici', 'Natación', 'Comba', 'Pádel / Tenis', 'Senderismo / Caminata', 'Remo / HIIT', 'Otro'],
+      flex:   ['Yoga', 'Pilates', 'Estiramientos', 'Movilidad articular', 'Danza / Barre', 'Otro']
+    };
+    function populateSportSelect() {
+      const mod = document.getElementById('actModality').value || 'fuerza';
+      const sportSelect = document.getElementById('actSport');
+      if (!sportSelect) return;
+      const list = SPORTS_BY_MODALITY[mod] || SPORTS_BY_MODALITY.fuerza;
+      sportSelect.innerHTML = list.map(s => `<option value="${s}">${s}</option>`).join('');
+    }
     const PARTICIPANTS = [
-      { id: 'u1', name: 'Tú (Invitado)', short: 'Tú' },
-      { id: 'u2', name: 'Alex', short: 'Alex' },
-      { id: 'u3', name: 'Lucía', short: 'Lucía' },
-      { id: 'u4', name: 'Marc', short: 'Marc' },
-      { id: 'u5', name: 'Elena', short: 'Elena' }
+      { id: 'u1', name: 'Mi Usuario', short: 'Yo', color: 'from-emerald-500 to-lime-400' }
     ];
-    const REACTION_EMOJIS = ['🔥', '💪', '👏'];
     const AVATAR_SKIN_TONES = ['#f9d7c3', '#e8be9e', '#d2a17c', '#a9714d', '#6e4327'];
     const AVATAR_HAIR_COLORS = ['#1e293b', '#5c3a21', '#b45309', '#facc15', '#dc2626', '#6366f1', '#a2678a'];
-
-    const AVATAR_ITEMS = [
-      { id: 'top-basic', category: 'top', name: 'Camiseta Básica', style: 'basic', color: '#10b981', accent: '#a3e635', requirement: 'Inicial', check: () => ({ unlocked: true, current: 1, target: 1 }) },
-      { id: 'top-mech', category: 'top', name: 'Tirantes Mecánico', style: 'mech', color: '#52525b', accent: '#e2e8f0', requirement: 'Inicial (Preset)', check: () => ({ unlocked: true, current: 1, target: 1 }) },
-      { id: 'top-raglan', category: 'top', name: 'Raglan Deportiva', style: 'raglan', color: '#0f172a', accent: '#38bdf8', requirement: '1 entrenamiento', check: s => ({ unlocked: s.totalSessions >= 1, current: Math.min(s.totalSessions, 1), target: 1 }) },
-      { id: 'top-tank', category: 'top', name: 'Tirantes Gym', style: 'tank', color: '#f59e0b', accent: '#fef08a', requirement: '3 sesiones Fuerza', check: s => ({ unlocked: s.fuerza >= 3, current: Math.min(s.fuerza, 3), target: 3 }) },
-      { id: 'top-jacket', category: 'top', name: 'Chaqueta Runner', style: 'jacket', color: '#0ea5e9', accent: '#e2e8f0', requirement: '120 min totales', check: s => ({ unlocked: s.totalMinutes >= 120, current: Math.min(s.totalMinutes, 120), target: 120 }) },
-      { id: 'top-crop', category: 'top', name: 'Crop Top Flex', style: 'crop', color: '#a855f7', accent: '#f0abfc', requirement: '2 sesiones Flex', check: s => ({ unlocked: s.flex >= 2, current: Math.min(s.flex, 2), target: 2 }) },
-      { id: 'top-gi', category: 'top', name: 'Gi Tortuga (DBZ)', style: 'gi', color: '#f97316', accent: '#1d4ed8', requirement: 'Inicial (Anime)', check: () => ({ unlocked: true, current: 1, target: 1 }) },
-      { id: 'top-armor', category: 'top', name: 'Armadura Saiyan', style: 'armor', color: '#f8fafc', accent: '#eab308', requirement: '5 sesiones totales', check: s => ({ unlocked: s.totalSessions >= 5, current: Math.min(s.totalSessions, 5), target: 5 }) },
-      { id: 'top-haori', category: 'top', name: 'Haori Cuadros', style: 'haori', color: '#10b981', accent: '#0f172a', requirement: '3 días racha', check: s => ({ unlocked: s.bestStreak >= 3, current: Math.min(s.bestStreak, 3), target: 3 }) },
-
-      { id: 'bot-shorts', category: 'bottom', name: 'Shorts Esmeralda', style: 'shorts', color: '#1e293b', accent: '#10b981', requirement: 'Inicial', check: () => ({ unlocked: true, current: 1, target: 1 }) },
-      { id: 'bot-mech', category: 'bottom', name: 'Vaqueros Parches', style: 'mechpants', color: '#8ab4d0', accent: '#7c4a2d', requirement: 'Inicial (Preset)', check: () => ({ unlocked: true, current: 1, target: 1 }) },
-      { id: 'bot-leggings', category: 'bottom', name: 'Mallas Pro', style: 'leggings', color: '#334155', accent: '#a855f7', requirement: '2 sesiones Cardio', check: s => ({ unlocked: s.cardio >= 2, current: Math.min(s.cardio, 2), target: 2 }) },
-      { id: 'bot-jogger', category: 'bottom', name: 'Jogger Urbano', style: 'jogger', color: '#0f172a', accent: '#a3e635', requirement: '180 min totales', check: s => ({ unlocked: s.totalMinutes >= 180, current: Math.min(s.totalMinutes, 180), target: 180 }) },
-      { id: 'bot-gi', category: 'bottom', name: 'Pantalón Gi Naranja', style: 'jogger', color: '#f97316', accent: '#1d4ed8', requirement: 'Inicial (Anime)', check: () => ({ unlocked: true, current: 1, target: 1 }) },
-
-      { id: 'shoe-urban', category: 'shoes', name: 'Urbanas Dark', style: 'urban', color: '#1e293b', accent: '#94a3b8', requirement: 'Inicial', check: () => ({ unlocked: true, current: 1, target: 1 }) },
-      { id: 'shoe-mech', category: 'shoes', name: 'Botas Trabajo', style: 'mechboots', color: '#8c5532', accent: '#c9a68a', requirement: 'Inicial (Preset)', check: () => ({ unlocked: true, current: 1, target: 1 }) },
-      { id: 'shoe-runner', category: 'shoes', name: 'Runner Neon', style: 'runner', color: '#10b981', accent: '#a3e635', requirement: '3 sesiones Cardio', check: s => ({ unlocked: s.cardio >= 3, current: Math.min(s.cardio, 3), target: 3 }) },
-      { id: 'shoe-saiyan', category: 'shoes', name: 'Botas Saiyan', style: 'hightop', color: '#f8fafc', accent: '#eab308', requirement: 'Inicial (Anime)', check: () => ({ unlocked: true, current: 1, target: 1 }) },
-
-      { id: 'acc-none', category: 'accessory', name: 'Sin accesorio', style: 'none', color: '#334155', accent: '#64748b', requirement: 'Inicial', check: () => ({ unlocked: true, current: 1, target: 1 }) },
-      { id: 'acc-mech', category: 'accessory', name: 'Kit Mecánico', style: 'mechkit', color: '#facc15', accent: '#94a3b8', requirement: 'Inicial (Preset)', check: () => ({ unlocked: true, current: 1, target: 1 }) },
-      { id: 'acc-headband', category: 'accessory', name: 'Cinta Ninja', style: 'headband', color: '#1d4ed8', accent: '#cbd5e1', requirement: 'Inicial (Anime)', check: () => ({ unlocked: true, current: 1, target: 1 }) },
-      { id: 'acc-scouter', category: 'accessory', name: 'Scouter Radar', style: 'scouter', color: '#22c55e', accent: '#cbd5e1', requirement: 'Inicial (Anime)', check: () => ({ unlocked: true, current: 1, target: 1 }) },
-      { id: 'acc-ssj', category: 'accessory', name: 'Aura Super Saiyan', style: 'ssj', color: '#facc15', accent: '#fef08a', requirement: 'Inicial (Anime)', check: () => ({ unlocked: true, current: 1, target: 1 }) }
+    const COLLECTIBLE_HEAD_SCALES = [
+      { id: 1, label: 'Normal (x1)' },
+      { id: 1.5, label: 'Grande (x1.5)' },
+      { id: 2, label: 'Cabezón (x2)' }
     ];
+    const COLLECTIBLE_HAIRSTYLES_BY_GENDER = {
+      female: [
+        { id: 'default', label: 'Coleta (Inicial)' },
+        { id: 'bun', label: 'Moño alto' },
+        { id: 'twintails', label: 'Dos coletas' },
+        { id: 'long', label: 'Pelo largo' }
+      ],
+      male: [
+        { id: 'default', label: 'Corto liso (Inicial)' },
+        { id: 'pompadour', label: 'Tupé' },
+        { id: 'mohawk', label: 'Cresta' },
+        { id: 'buzz', label: 'Rapado / Buzz' }
+      ]
+    };
+    const COLLECTIBLE_ACCESSORIES = [
+      { id: 'none', label: 'Ninguno' },
+      { id: 'glasses', label: 'Gafas de sol' },
+      { id: 'headband', label: 'Cinta deportiva' },
+      { id: 'headphones', label: 'Auriculares' },
+      { id: 'scarf', label: 'Bufanda' },
+      { id: 'beret', label: 'Boina' },
+      { id: 'backpack', label: 'Mochila' },
+      { id: 'medal', label: 'Medalla' }
+    ];
+    const COLLECTIBLE_ACCESSORY_COLORS = {
+      glasses: ['#0f172a', '#ef4444', '#2563eb', '#f59e0b', '#10b981', '#ec4899'],
+      headband: ['#ef4444', '#10b981', '#38bdf8', '#f59e0b', '#a855f7', '#0f172a'],
+      headphones: ['#10b981', '#ef4444', '#38bdf8', '#f59e0b', '#a855f7', '#e2e8f0'],
+      scarf: ['#ef4444', '#2563eb', '#10b981', '#f59e0b', '#a855f7', '#f1f5f9'],
+      beret: ['#9f1239', '#0f172a', '#1e3a8a', '#166534', '#78350f', '#581c87'],
+      backpack: ['#0284c7', '#ef4444', '#10b981', '#f59e0b', '#6366f1', '#334155'],
+      medal: ['#facc15', '#e2e8f0', '#cd7f32', '#38bdf8', '#f43f5e']
+    };
+    const COLLECTIBLE_ACCESSORY_DEFAULT_COLOR = {
+      glasses: '#0f172a',
+      headband: '#ef4444',
+      headphones: '#10b981',
+      scarf: '#ef4444',
+      beret: '#9f1239',
+      backpack: '#0284c7',
+      medal: '#facc15'
+    };
+    const COLLECTIBLE_SHIRT_COLORS = ['#10b981', '#ec4899', '#38bdf8', '#f59e0b', '#a855f7', '#0f172a'];
 
-    function defaultState() {
+    function isoToday(offsetDays = 0) {
+      const d = new Date();
+      d.setDate(d.getDate() + offsetDays);
+      return d.toISOString().slice(0, 10);
+    }
+
+    function createInitialState() {
       return {
+        activeUserId: 'u1',
         activities: [],
-        calendarComments: [],
+        comments: {},
         notifications: [],
-        reactions: {},
-        feedComments: {},
+        profiles: {
+          u1: { displayName: 'Mi Usuario', email: '', muscleMass: 35.0, muscleUnit: 'kg', weight: 70.0, height: 175, favModality: 'fuerza', bio: 'A por los 365 días', notifsEnabled: true, shareEmailAdmin: true }
+        },
         avatars: {
-          u2: { gender: 'male', skin: '#e8be9e', hair: '#5c3a21', top: 'top-gi', bottom: 'bot-gi', shoes: 'shoe-saiyan', accessory: 'acc-ssj' },
-          u3: { gender: 'female', skin: '#f9d7c3', hair: '#a2678a', top: 'top-haori', bottom: 'bot-leggings', shoes: 'shoe-runner', accessory: 'acc-headband' },
-          u4: { gender: 'male', skin: '#d2a17c', hair: '#1e293b', top: 'top-armor', bottom: 'bot-shorts', shoes: 'shoe-saiyan', accessory: 'acc-scouter' },
-          u5: { gender: 'female', skin: '#a9714d', hair: '#6366f1', top: 'top-crop', bottom: 'bot-jogger', shoes: 'shoe-urban', accessory: 'acc-none' }
+          u1: { gender: 'male', skin: AVATAR_SKIN_TONES[1], hair: AVATAR_HAIR_COLORS[0], headScale: 1, hairStyle: 'default', accessory: 'none', shirtColor: '#10b981' }
         }
       };
     }
@@ -410,445 +709,527 @@
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return defaultState();
-        const parsed = JSON.parse(raw);
-        return { ...defaultState(), ...parsed };
-      } catch {
-        return defaultState();
-      }
-    }
-
-    function saveState() {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+        if (raw) return JSON.parse(raw);
+      } catch (e) { /* ignore */ }
+      return createInitialState();
     }
 
     let state = loadState();
-    let activeUserId = 'u1';
-    let currentRankingMode = 'general';
-    let currentWardrobeCat = 'top';
-    let nowDate = new Date();
-    let calCurrentYear = nowDate.getFullYear();
-    let calCurrentMonth = nowDate.getMonth();
-    let calSelectedDate = getTodayYYYYMMDD();
-    let avatarViewers = {};
-    let rankingTowerViewer = null;
-    const glbModelCache = {};
-    const SAMPLE_GLB_URL = 'https://threejs.org/examples/models/gltf/Xbot.glb';
-    const LOCAL_GLTF_URL = 'modelos/avatar/scene.gltf';
-    // 2. HELPERS
-    // =========================================================================
-    function getTodayYYYYMMDD() {
-      const d = new Date();
-      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-    }
+    let currentTab = 'progress';
+    let currentRankMod = 'general';
+    let isAdminMode = false;
+    let calYear = new Date().getFullYear();
+    let calMonth = new Date().getMonth();
+    let calSelectedDate = isoToday(0);
+    let mainAvatarViewer = null;
+    let loginAvatarViewer = null;
+    let rankingViewer = null;
+    let avatarAutoSpin = false;
+    let pendingDeleteActivityId = null;
 
-    function escapeHtml(str) {
-      return String(str || '').replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
-    }
-
-    function getParticipantById(id) {
-      return PARTICIPANTS.find(p => p.id === id) || PARTICIPANTS[0];
-    }
-
-    function getUserAvatar(userId) {
-      const saved = (state && state.avatars && state.avatars[userId]) ? state.avatars[userId] : null;
-      return {
-        gender: saved?.gender === 'female' ? 'female' : 'male',
-        skin: saved?.skin || '#d2a17c',
-        hair: saved?.hair || '#a2678a',
-        top: saved?.top || 'top-mech',
-        bottom: saved?.bottom || 'bot-mech',
-        shoes: saved?.shoes || 'shoe-mech',
-        accessory: saved?.accessory || 'acc-mech',
-        customGlbUrl: saved?.customGlbUrl || null
-      };
-    }
-
-    function calculateStreakStats(dateList) {
-      const unique = Array.from(new Set(dateList)).sort();
-      if (!unique.length) return { current: 0, best: 0 };
-      let best = 1, run = 1;
-      for (let i = 1; i < unique.length; i++) {
-        const diff = (new Date(unique[i]) - new Date(unique[i-1])) / 86400000;
-        if (Math.round(diff) === 1) { run++; best = Math.max(best, run); }
-        else run = 1;
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { /* ignore */ }
+      if (window.Reto365Cloud && window.Reto365Cloud.enabled) {
+        window.Reto365Cloud.save(state);
       }
-      let current = 0;
-      const today = getTodayYYYYMMDD();
-      const d = new Date(today);
-      while (true) {
-        const key = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-        if (unique.includes(key)) { current++; d.setDate(d.getDate() - 1); }
-        else if (key === today) { d.setDate(d.getDate() - 1); }
-        else break;
+    }
+
+    function getUserProfile(userId = state.activeUserId) {
+      if (!state.profiles) state.profiles = {};
+      if (!state.profiles[userId]) {
+        const p = PARTICIPANTS.find(x => x.id === userId);
+        const slug = (p ? p.short : userId).toLowerCase().replace(/[^a-z0-9]/g, '') || userId;
+        state.profiles[userId] = {
+          displayName: p ? p.name : userId,
+          email: `${slug}@reto365.app`,
+          muscleMass: 35.0,
+          muscleUnit: 'kg',
+          weight: 70.0,
+          height: 175,
+          favModality: 'fuerza',
+          bio: '',
+          notifsEnabled: true,
+          shareEmailAdmin: true
+        };
       }
-      return { current, best };
+      if (state.profiles[userId].muscleMass === undefined) state.profiles[userId].muscleMass = 35.0;
+      if (!state.profiles[userId].muscleUnit) state.profiles[userId].muscleUnit = 'kg';
+      if (state.profiles[userId].weight === undefined) state.profiles[userId].weight = 70.0;
+      if (state.profiles[userId].height === undefined) state.profiles[userId].height = 175;
+      return state.profiles[userId];
     }
 
-    function getUserAchievementStats(userId) {
-      const acts = state.activities.filter(a => a.userId === userId);
-      const dates = acts.map(a => a.date);
-      const streak = calculateStreakStats(dates);
-      return {
-        totalSessions: acts.length,
-        totalMinutes: acts.reduce((acc, a) => acc + Number(a.minutes || 0), 0),
-        fuerza: acts.filter(a => a.modality === 'fuerza').length,
-        cardio: acts.filter(a => a.modality === 'cardio').length,
-        flex: acts.filter(a => a.modality === 'flex').length,
-        bestStreak: streak.best
-      };
+    function getBmiMeta(weightKg, heightCm) {
+      const w = Number(weightKg) || 0;
+      const hM = (Number(heightCm) || 0) / 100;
+      if (w <= 0 || hM <= 0) {
+        return { bmi: 0, pct: 0, label: 'Sin datos', badgeClass: 'bg-slate-800 text-slate-400 border-slate-700', barColor: 'bg-slate-600' };
+      }
+      const bmi = w / (hM * hM);
+      // Escala visual de 15 a 38 IMC
+      const pct = Math.max(4, Math.min(100, Math.round(((bmi - 15) / (38 - 15)) * 100)));
+      if (bmi < 18.5) return { bmi, pct, label: 'Bajo peso', badgeClass: 'bg-sky-500/20 text-sky-300 border-sky-500/30', barColor: 'from-sky-400 to-cyan-300' };
+      if (bmi < 25) return { bmi, pct, label: 'Peso normal ✓', badgeClass: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30', barColor: 'from-emerald-400 to-lime-400' };
+      if (bmi < 30) return { bmi, pct, label: 'Sobrepeso', badgeClass: 'bg-amber-500/20 text-amber-300 border-amber-500/30', barColor: 'from-amber-400 to-orange-400' };
+      return { bmi, pct, label: 'Obesidad', badgeClass: 'bg-rose-500/20 text-rose-300 border-rose-500/30', barColor: 'from-rose-500 to-red-400' };
     }
 
-    function showToast(text) {
-      const box = document.getElementById('toastContainer');
+    function getMuscleVisualMeta(val, unit = 'kg') {
+      const n = Number(val) || 0;
+      const isPct = unit === '%';
+      const min = isPct ? 20 : 18;
+      const max = isPct ? 55 : 55;
+      const pct = Math.max(5, Math.min(100, Math.round(((n - min) / (max - min)) * 100)));
+      if (pct >= 72) return { pct, label: 'Atlético 🔥', badgeClass: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30', hint: 'Nivel muscular sobresaliente' };
+      if (pct >= 42) return { pct, label: 'En forma 💪', badgeClass: 'bg-lime-500/20 text-lime-300 border-lime-500/30', hint: 'Buen progreso, sigue así' };
+      return { pct, label: 'En construcción 🌱', badgeClass: 'bg-amber-500/20 text-amber-300 border-amber-500/30', hint: 'Ideal para ganar base con fuerza' };
+    }
+
+    function getUserAvatar(userId = state.activeUserId) {
+      if (!state.avatars[userId]) {
+        state.avatars[userId] = {
+          gender: 'male',
+          skin: AVATAR_SKIN_TONES[1],
+          hair: AVATAR_HAIR_COLORS[0],
+          headScale: 1,
+          hairStyle: 'default',
+          accessory: 'none',
+          shirtColor: '#10b981'
+        };
+      }
+      const av = state.avatars[userId];
+      const validHairs = (COLLECTIBLE_HAIRSTYLES_BY_GENDER[av.gender] || COLLECTIBLE_HAIRSTYLES_BY_GENDER.male).map(h => h.id);
+      if (!av.hairStyle || !validHairs.includes(av.hairStyle)) av.hairStyle = 'default';
+      if (!av.accessory || av.accessory === 'cap' || av.accessory === 'crown' || av.accessory === 'trophy') av.accessory = 'none';
+      if (!av.accessoryColors) av.accessoryColors = {};
+      if (!av.headScale) av.headScale = 1;
+      if (!av.shirtColor) av.shirtColor = av.gender === 'female' ? '#ec4899' : '#10b981';
+      return av;
+    }
+
+    function showToast(msg) {
+      const container = document.getElementById('toastContainer');
       const el = document.createElement('div');
-      el.className = 'pointer-events-auto bg-slate-900 border border-emerald-500/40 text-slate-100 rounded-2xl px-4 py-3 text-xs shadow-xl';
-      el.textContent = text;
-      box.appendChild(el);
-      setTimeout(() => el.remove(), 4000);
+      el.className = 'pointer-events-auto bg-slate-900 border border-emerald-500/40 text-slate-100 text-xs px-4 py-3 rounded-2xl shadow-xl';
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => el.remove(), 3500);
     }
 
-    function addNotification(actorId, text) {
-      state.notifications.unshift({ id: 'n' + Date.now() + Math.random(), actorId, text, createdAt: new Date().toISOString() });
-      saveState();
-      if (actorId !== activeUserId) showToast(text);
-      renderNotifications();
+    function calcStreak(datesSet) {
+      let streak = 0;
+      const d = new Date();
+      while (datesSet.has(d.toISOString().slice(0, 10))) {
+        streak++;
+        d.setDate(d.getDate() - 1);
+      }
+      return streak;
     }
 
-    function renderNotifications() {
-      const others = state.notifications.filter(n => n.actorId !== activeUserId);
-      const badge = document.getElementById('notifBadge');
-      if (others.length) {
-        badge.textContent = others.length;
-        badge.classList.remove('hidden');
-      } else badge.classList.add('hidden');
-      const list = document.getElementById('notifList');
-      list.innerHTML = others.length
-        ? others.map(n => `<div class="p-2 rounded-xl bg-slate-950 border border-slate-800 text-slate-200">${escapeHtml(n.text)}</div>`).join('')
-        : '<p class="text-slate-500 text-center py-3">Sin notificaciones nuevas</p>';
+    function getParticipantStats(userId, modality = 'general') {
+      const acts = state.activities.filter(a => a.userId === userId && (modality === 'general' || a.modality === modality));
+      const dates = new Set(acts.map(a => a.date));
+      const totalMinutes = acts.reduce((acc, a) => acc + Number(a.minutes || 0), 0);
+      return { userId, sessions: acts.length, activeDays: dates.size, streak: calcStreak(dates), totalMinutes };
     }
 
     // =========================================================================
-    // 3. MOTOR 3D ESTILO CHIBI / COZY INDIE (Three.js)
+    // 2. CONSTRUCTOR DE AVATAR 3D (CHIBI / COZY INDIE)
     // =========================================================================
-    function createSkinMaterial(hex) {
-      return new THREE.MeshStandardMaterial({ color: new THREE.Color(hex), roughness: 0.55, metalness: 0.02 });
-    }
-    function createClothMaterial(hex) {
-      return new THREE.MeshStandardMaterial({ color: new THREE.Color(hex), roughness: 0.8, metalness: 0.05 });
-    }
-    function createHairMaterial(hex) {
-      return new THREE.MeshStandardMaterial({ color: new THREE.Color(hex), roughness: 0.48, metalness: 0.08 });
+    function createClothMaterial(color) {
+      return new THREE.MeshStandardMaterial({ color, roughness: 0.78, metalness: 0.05 });
     }
 
-    function buildChibiAvatarMesh(avatar) {
+    function buildChibiAvatarMesh(avatarData) {
       const group = new THREE.Group();
-      const isFemale = avatar.gender === 'female';
-      const topItem = AVATAR_ITEMS.find(i => i.id === avatar.top) || AVATAR_ITEMS[0];
-      const botItem = AVATAR_ITEMS.find(i => i.id === avatar.bottom) || AVATAR_ITEMS.find(i => i.category === 'bottom');
-      const shoeItem = AVATAR_ITEMS.find(i => i.id === avatar.shoes) || AVATAR_ITEMS.find(i => i.category === 'shoes');
-      const accItem = AVATAR_ITEMS.find(i => i.id === avatar.accessory) || null;
-      const isSSJ = accItem && accItem.style === 'ssj';
-      const hairColor = isSSJ ? '#facc15' : avatar.hair;
+      const isFemale = avatarData.gender === 'female';
+      const hairStyle = avatarData.hairStyle || 'default';
+      const accessory = avatarData.accessory || 'none';
+      const accessoryColor = (avatarData.accessoryColors && avatarData.accessoryColors[accessory]) || COLLECTIBLE_ACCESSORY_DEFAULT_COLOR[accessory] || '#10b981';
+      const headScale = Number(avatarData.headScale || 1);
+      const shirtColor = avatarData.shirtColor || (isFemale ? '#ec4899' : '#10b981');
 
-      const skinMat = createSkinMaterial(avatar.skin);
-      const hairMat = createHairMaterial(hairColor);
-      const topMat = createClothMaterial(topItem.color);
-      const topAccMat = createClothMaterial(topItem.accent);
-      const botMat = createClothMaterial(botItem.color);
-      const botAccMat = createClothMaterial(botItem.accent);
-      const shoeMat = createClothMaterial(shoeItem.color);
-      const shoeAccMat = createClothMaterial(shoeItem.accent);
+      const skinMat = new THREE.MeshStandardMaterial({ color: avatarData.skin || '#e8be9e', roughness: 0.65, metalness: 0.02 });
+      const hairMat = new THREE.MeshStandardMaterial({ color: avatarData.hair || '#1e293b', roughness: 0.7, metalness: 0.05 });
+      const shirtMat = createClothMaterial(shirtColor);
+      const pantsMat = createClothMaterial('#1e293b');
+      const shoeMat = createClothMaterial('#0f172a');
 
-      const shoulderX = isFemale ? 0.215 : 0.245;
-      const chestTopR = isFemale ? 0.16 : 0.19;
-      const waistR = isFemale ? 0.125 : 0.16;
-      const hipScale = isFemale ? 1.12 : 1.02;
-      const upperArmR = isFemale ? 0.044 : 0.056;
-      const forearmR = isFemale ? 0.036 : 0.046;
-      const thighR = isFemale ? 0.072 : 0.078;
-      const calfR = isFemale ? 0.058 : 0.064;
+      // Grupo de cabeza (permite escalar x1, x1.5, x2)
+      const headGroup = new THREE.Group();
+      headGroup.position.set(0, 1.32, 0);
+      headGroup.scale.set(headScale, headScale, headScale);
+      group.add(headGroup);
 
-      // Cabeza expresiva estilo chibi / cozy indie
-      const headR = 0.22;
-      const headY = 1.56;
-      const head = new THREE.Mesh(new THREE.SphereGeometry(headR, 28, 28), skinMat);
-      head.scale.set(1.04, 0.96, 0.98);
-      head.position.y = headY;
-      group.add(head);
+      // Cabeza redondeada
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.21, 24, 20), skinMat);
+      head.position.set(0, 0.24, 0);
+      headGroup.add(head);
 
-      [-1, 1].forEach(side => {
-        const ear = new THREE.Mesh(new THREE.SphereGeometry(0.04, 12, 12), skinMat);
-        ear.scale.set(0.55, 1.0, 0.7);
-        ear.position.set(side * (headR * 0.98), headY - 0.01, 0.0);
-        group.add(ear);
+      // Ojos expresivos con brillo
+      const eyeWhiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.2 });
+      const pupilMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.1 });
+      [-0.075, 0.075].forEach(ex => {
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.032, 12, 12), eyeWhiteMat);
+        eye.position.set(ex, 0.245, 0.185);
+        eye.scale.set(1, 1.15, 0.55);
+        headGroup.add(eye);
+
+        const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.018, 10, 10), pupilMat);
+        pupil.position.set(ex, 0.242, 0.203);
+        headGroup.add(pupil);
+
+        const glint = new THREE.Mesh(new THREE.SphereGeometry(0.006, 8, 8), eyeWhiteMat);
+        glint.position.set(ex + 0.007, 0.252, 0.216);
+        headGroup.add(glint);
       });
 
-      const nose = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.045, 10), skinMat);
-      nose.rotation.x = Math.PI * 0.52;
-      nose.position.set(0, headY - 0.02, headR * 0.95);
-      group.add(nose);
+      // Nariz pequeña
+      const nose = new THREE.Mesh(new THREE.SphereGeometry(0.018, 10, 10), skinMat);
+      nose.position.set(0, 0.21, 0.21);
+      headGroup.add(nose);
 
-      // Ojos grandes con brillo
-      const scleraMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.2 });
-      const irisMat = new THREE.MeshStandardMaterial({ color: isSSJ ? 0x10b981 : 0x3b4d63, roughness: 0.25 });
-      const pupilMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
-      const glintMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-      [-1, 1].forEach(side => {
-        const ex = side * 0.078, ey = headY + 0.005, ez = headR * 0.87;
-        const brow = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.014, 0.012), hairMat);
-        brow.position.set(ex, ey + 0.048, ez + 0.005);
-        brow.rotation.z = side * -0.08;
-        const sclera = new THREE.Mesh(new THREE.SphereGeometry(0.036, 14, 14), scleraMat);
-        sclera.scale.set(1.1, 0.82, 0.5);
-        sclera.position.set(ex, ey, ez);
-        const iris = new THREE.Mesh(new THREE.SphereGeometry(0.024, 12, 12), irisMat);
-        iris.scale.set(1.0, 1.0, 0.45);
-        iris.position.set(ex, ey, ez + 0.011);
-        const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.011, 10, 10), pupilMat);
-        pupil.position.set(ex, ey, ez + 0.017);
-        const glint = new THREE.Mesh(new THREE.SphereGeometry(0.007, 8, 8), glintMat);
-        glint.position.set(ex - 0.007, ey + 0.008, ez + 0.021);
-        group.add(brow, sclera, iris, pupil, glint);
-      });
+      // Boca sonriente
+      const mouthMat = new THREE.MeshStandardMaterial({ color: 0xbe123c, roughness: 0.5 });
+      const mouth = new THREE.Mesh(new THREE.TorusGeometry(0.032, 0.006, 8, 16, Math.PI), mouthMat);
+      mouth.position.set(0, 0.175, 0.188);
+      mouth.rotation.x = 0.2;
+      mouth.rotation.z = Math.PI;
+      headGroup.add(mouth);
 
-      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.062, 0.12, 16), skinMat);
-      neck.position.y = 1.36;
-      group.add(neck);
-
-      // Cabello con volumen
-      const hairCap = new THREE.Mesh(new THREE.SphereGeometry(headR * 1.08, 24, 18, 0, Math.PI * 2, 0, Math.PI * 0.62), hairMat);
-      hairCap.scale.set(1.05, 1.0, 1.02);
-      hairCap.position.set(0, headY + 0.02, -0.012);
-      group.add(hairCap);
-
-      if (isSSJ) {
-        for (let i = 0; i < 7; i++) {
-          const angle = (i - 3) * 0.36;
-          const spike = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.22, 10), hairMat);
-          spike.position.set(Math.sin(angle) * 0.11, headY + 0.2 + Math.cos(angle) * 0.06, -0.01);
-          spike.rotation.z = -angle * 0.8;
-          group.add(spike);
-        }
-        const aura = new THREE.Mesh(
-          new THREE.ConeGeometry(0.55, 2.15, 24, 1, true),
-          new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.16, side: THREE.DoubleSide })
-        );
-        aura.position.y = 1.08;
-        group.add(aura);
-      } else if (isFemale) {
-        const backHair = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.15, 0.34, 18), hairMat);
-        backHair.scale.set(1.05, 1.0, 0.72);
-        backHair.position.set(0, headY - 0.14, -0.1);
-        group.add(backHair);
-      } else {
-        // Flequillo abierto y mechones laterales
-        [-1, 1].forEach(side => {
-          const bang = new THREE.Mesh(new THREE.ConeGeometry(0.072, 0.19, 10), hairMat);
-          bang.position.set(side * 0.09, headY + 0.08, headR * 0.8);
-          bang.rotation.z = side * 0.48;
-          bang.rotation.x = 0.28;
-          group.add(bang);
-          const sideLock = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.16, 10), hairMat);
-          sideLock.position.set(side * 0.21, headY - 0.06, -0.02);
-          sideLock.rotation.z = side * -0.3;
-          group.add(sideLock);
-        });
-      }
-
-      // Accesorios
-      if (accItem && accItem.style === 'mechkit') {
-        // Lápiz amarillo sobre la oreja
-        const pencilGroup = new THREE.Group();
-        const pencilBody = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.19, 8), new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.4 }));
-        pencilBody.rotation.z = Math.PI / 2;
-        const pencilTip = new THREE.Mesh(new THREE.ConeGeometry(0.016, 0.04, 8), new THREE.MeshStandardMaterial({ color: 0xfde68a }));
-        pencilTip.rotation.z = Math.PI / 2;
-        pencilTip.position.x = -0.115;
-        const eraser = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.028, 8), new THREE.MeshStandardMaterial({ color: 0xf87171 }));
-        eraser.rotation.z = Math.PI / 2;
-        eraser.position.x = 0.109;
-        pencilGroup.add(pencilBody, pencilTip, eraser);
-        pencilGroup.position.set(0.20, headY + 0.08, 0.05);
-        pencilGroup.rotation.y = -0.4;
-        pencilGroup.rotation.z = -0.28;
-        group.add(pencilGroup);
-
-        // Espiga en la boca
-        const straw = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.008, 0.22, 6), new THREE.MeshStandardMaterial({ color: 0xeab308 }));
-        straw.position.set(-0.08, headY - 0.09, headR * 0.92);
-        straw.rotation.z = 0.9;
-        straw.rotation.x = 0.3;
-        group.add(straw);
-      } else if (accItem && accItem.style === 'headband') {
-        const band = new THREE.Mesh(new THREE.TorusGeometry(headR * 1.02, 0.022, 8, 28), new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.7 }));
+      // PEINADOS (4 por género)
+      if (hairStyle === 'bun') {
+        const cap = new THREE.Mesh(new THREE.SphereGeometry(0.222, 22, 16, 0, Math.PI * 2, 0, Math.PI * 0.45), hairMat);
+        cap.position.set(0, 0.265, -0.018);
+        cap.rotation.x = -0.18;
+        headGroup.add(cap);
+        const bun = new THREE.Mesh(new THREE.SphereGeometry(0.095, 16, 14), hairMat);
+        bun.position.set(0, 0.48, -0.06);
+        headGroup.add(bun);
+        const band = new THREE.Mesh(new THREE.TorusGeometry(0.058, 0.012, 8, 16), createClothMaterial('#ec4899'));
+        band.position.set(0, 0.43, -0.055);
         band.rotation.x = Math.PI / 2;
-        band.position.y = headY + 0.08;
-        const plate = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.055, 0.02), new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.8, roughness: 0.2 }));
-        plate.position.set(0, headY + 0.08, headR * 1.01);
-        group.add(band, plate);
-      } else if (accItem && accItem.style === 'scouter') {
-        const lens = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.068, 0.015), new THREE.MeshStandardMaterial({ color: 0x22c55e, transparent: true, opacity: 0.7, emissive: 0x16a34a }));
-        lens.position.set(0.078, headY + 0.005, headR * 0.98);
-        const earPiece = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.09, 0.06), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.3, roughness: 0.4 }));
-        earPiece.position.set(headR * 0.99, headY + 0.005, 0.01);
-        group.add(lens, earPiece);
+        headGroup.add(band);
+      } else if (hairStyle === 'long') {
+        const cap = new THREE.Mesh(new THREE.SphereGeometry(0.228, 24, 18, 0, Math.PI * 2, 0, Math.PI * 0.48), hairMat);
+        cap.position.set(0, 0.26, -0.02);
+        cap.rotation.x = -0.2;
+        headGroup.add(cap);
+
+        const backCenter = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.21, 0.48, 16), hairMat);
+        backCenter.position.set(0, 0.03, -0.145);
+        backCenter.scale.set(1.05, 1, 0.52);
+        headGroup.add(backCenter);
+
+        const backTip = new THREE.Mesh(new THREE.SphereGeometry(0.205, 16, 12), hairMat);
+        backTip.position.set(0, -0.20, -0.145);
+        backTip.scale.set(1.08, 0.48, 0.52);
+        headGroup.add(backTip);
+
+        [-0.185, 0.185].forEach(sx => {
+          const strand = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.044, 0.48, 12), hairMat);
+          strand.position.set(sx, 0.04, -0.025);
+          headGroup.add(strand);
+          const tip = new THREE.Mesh(new THREE.SphereGeometry(0.046, 10, 10), hairMat);
+          tip.position.set(sx, -0.19, -0.025);
+          headGroup.add(tip);
+        });
+
+        const bangs = new THREE.Mesh(new THREE.SphereGeometry(0.145, 16, 12), hairMat);
+        bangs.scale.set(1.12, 0.22, 0.42);
+        bangs.position.set(0, 0.415, 0.11);
+        bangs.rotation.x = 0.24;
+        headGroup.add(bangs);
+      } else if (hairStyle === 'twintails') {
+        const cap = new THREE.Mesh(new THREE.SphereGeometry(0.222, 22, 16, 0, Math.PI * 2, 0, Math.PI * 0.45), hairMat);
+        cap.position.set(0, 0.265, -0.015);
+        cap.rotation.x = -0.18;
+        headGroup.add(cap);
+        [-1, 1].forEach(side => {
+          const tie = new THREE.Mesh(new THREE.TorusGeometry(0.036, 0.011, 8, 14), createClothMaterial('#f43f5e'));
+          tie.position.set(side * 0.21, 0.34, -0.04);
+          tie.rotation.y = Math.PI / 2;
+          headGroup.add(tie);
+
+          const tailTop = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.072, 0.30, 14), hairMat);
+          tailTop.position.set(side * 0.238, 0.19, -0.04);
+          tailTop.scale.set(0.85, 1.0, 0.72);
+          tailTop.rotation.z = side * 0.10;
+          headGroup.add(tailTop);
+
+          const tailTip = new THREE.Mesh(new THREE.SphereGeometry(0.068, 14, 12), hairMat);
+          tailTip.position.set(side * 0.252, 0.042, -0.04);
+          tailTip.scale.set(0.85, 0.58, 0.72);
+          headGroup.add(tailTip);
+        });
+      } else if (hairStyle === 'pompadour') {
+        const base = new THREE.Mesh(new THREE.SphereGeometry(0.222, 24, 18, 0, Math.PI * 2, 0, Math.PI * 0.48), hairMat);
+        base.position.set(0, 0.258, -0.016);
+        base.rotation.x = -0.14;
+        headGroup.add(base);
+
+        const pomp = new THREE.Mesh(new THREE.SphereGeometry(0.155, 20, 16), hairMat);
+        pomp.scale.set(0.92, 0.52, 1.32);
+        pomp.position.set(0, 0.415, 0.035);
+        pomp.rotation.x = -0.14;
+        headGroup.add(pomp);
+
+        const frontBlend = new THREE.Mesh(new THREE.SphereGeometry(0.125, 16, 12), hairMat);
+        frontBlend.scale.set(1.02, 0.42, 0.75);
+        frontBlend.position.set(0, 0.425, 0.125);
+        frontBlend.rotation.x = 0.22;
+        headGroup.add(frontBlend);
+      } else if (hairStyle === 'mohawk') {
+        const base = new THREE.Mesh(new THREE.SphereGeometry(0.218, 22, 16, 0, Math.PI * 2, 0, Math.PI * 0.44), hairMat);
+        base.position.set(0, 0.262, -0.016);
+        base.rotation.x = -0.15;
+        headGroup.add(base);
+        const headCenterY = 0.25;
+        const radius = 0.215;
+        [-0.55, -0.28, 0, 0.28, 0.55].forEach((angle, idx) => {
+          const spikeH = idx === 2 ? 0.16 : (idx === 1 || idx === 3 ? 0.145 : 0.125);
+          const ridge = new THREE.Mesh(new THREE.ConeGeometry(0.052, spikeH, 10), hairMat);
+          const rCenter = radius + spikeH * 0.28;
+          ridge.position.set(
+            0,
+            headCenterY + Math.cos(angle) * rCenter,
+            Math.sin(angle) * rCenter - 0.015
+          );
+          ridge.rotation.x = angle;
+          headGroup.add(ridge);
+        });
+      } else if (hairStyle === 'buzz') {
+        const buzzCap = new THREE.Mesh(new THREE.SphereGeometry(0.217, 24, 18, 0, Math.PI * 2, 0, Math.PI * 0.50), hairMat);
+        buzzCap.position.set(0, 0.246, -0.012);
+        buzzCap.rotation.x = -0.12;
+        headGroup.add(buzzCap);
+
+        const buzzBack = new THREE.Mesh(new THREE.SphereGeometry(0.208, 20, 14, 0, Math.PI * 2, Math.PI * 0.35, Math.PI * 0.35), hairMat);
+        buzzBack.position.set(0, 0.24, -0.025);
+        buzzBack.scale.set(0.99, 0.88, 0.96);
+        headGroup.add(buzzBack);
+      } else {
+        const cap = new THREE.Mesh(
+          new THREE.SphereGeometry(0.222, 24, 18, 0, Math.PI * 2, 0, Math.PI * (isFemale ? 0.43 : 0.48)),
+          hairMat
+        );
+        cap.position.set(0, isFemale ? 0.265 : 0.258, -0.016);
+        cap.rotation.x = isFemale ? -0.22 : -0.16;
+        headGroup.add(cap);
+
+        if (isFemale) {
+          const tie = new THREE.Mesh(new THREE.TorusGeometry(0.042, 0.012, 8, 16), createClothMaterial('#ec4899'));
+          tie.position.set(0, 0.34, -0.20);
+          tie.rotation.x = Math.PI / 2 - 0.15;
+          headGroup.add(tie);
+
+          const ponytailTop = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.088, 0.34, 14), hairMat);
+          ponytailTop.position.set(0, 0.17, -0.205);
+          ponytailTop.scale.set(1.0, 1.0, 0.72);
+          headGroup.add(ponytailTop);
+
+          const ponytailTip = new THREE.Mesh(new THREE.SphereGeometry(0.086, 14, 12), hairMat);
+          ponytailTip.position.set(0, 0.0, -0.205);
+          ponytailTip.scale.set(1.0, 0.58, 0.72);
+          headGroup.add(ponytailTip);
+        } else {
+          const smoothTop = new THREE.Mesh(new THREE.SphereGeometry(0.165, 18, 14), hairMat);
+          smoothTop.scale.set(1.06, 0.26, 0.88);
+          smoothTop.position.set(0, 0.41, 0.045);
+          smoothTop.rotation.x = 0.14;
+          headGroup.add(smoothTop);
+        }
       }
 
-      // Torso
-      const torsoHeight = 0.44;
-      const torsoY = 1.15;
-      const torso = new THREE.Mesh(new THREE.CylinderGeometry(chestTopR, waistR, torsoHeight, 24), topMat);
-      torso.scale.set(1.0, 1.0, 0.72);
-      torso.position.y = torsoY;
+      // ACCESORIOS EN CABEZA
+      if (accessory === 'glasses') {
+        const frameMat = new THREE.MeshStandardMaterial({ color: accessoryColor, roughness: 0.25, metalness: 0.45 });
+        const lensMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.1, metalness: 0.8 });
+        [-0.075, 0.075].forEach(gx => {
+          const frame = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.072, 0.02), frameMat);
+          frame.position.set(gx, 0.245, 0.21);
+          headGroup.add(frame);
+          const lens = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.052, 0.024), lensMat);
+          lens.position.set(gx, 0.245, 0.212);
+          headGroup.add(lens);
+        });
+        const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.014, 0.02), frameMat);
+        bridge.position.set(0, 0.252, 0.21);
+        headGroup.add(bridge);
+      } else if (accessory === 'headband') {
+        const band = new THREE.Mesh(new THREE.TorusGeometry(0.212, 0.022, 10, 26), createClothMaterial(accessoryColor));
+        band.position.set(0, 0.355, 0);
+        band.rotation.x = Math.PI / 2 - 0.1;
+        headGroup.add(band);
+      } else if (accessory === 'headphones') {
+        const hpMat = createClothMaterial('#334155');
+        const padMat = createClothMaterial(accessoryColor);
+        const arc = new THREE.Mesh(new THREE.TorusGeometry(0.235, 0.022, 10, 24, Math.PI), hpMat);
+        arc.position.set(0, 0.26, 0);
+        headGroup.add(arc);
+        [-0.235, 0.235].forEach(hx => {
+          const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.048, 16), padMat);
+          cup.rotation.z = Math.PI / 2;
+          cup.position.set(hx, 0.25, 0);
+          headGroup.add(cup);
+        });
+      } else if (accessory === 'beret') {
+        const beretMat = createClothMaterial(accessoryColor);
+        const beret = new THREE.Mesh(new THREE.SphereGeometry(0.245, 22, 16), beretMat);
+        beret.scale.set(1.12, 0.34, 1.08);
+        beret.position.set(0.03, 0.445, -0.015);
+        beret.rotation.z = -0.18;
+        headGroup.add(beret);
+        const beretBand = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.018, 10, 22), createClothMaterial('#1e293b'));
+        beretBand.position.set(0.01, 0.40, -0.01);
+        beretBand.rotation.x = Math.PI / 2 - 0.08;
+        beretBand.rotation.y = -0.12;
+        headGroup.add(beretBand);
+        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.012, 0.05, 8), beretMat);
+        stem.position.set(0.055, 0.535, -0.015);
+        stem.rotation.z = -0.25;
+        headGroup.add(stem);
+      }
+
+      // TORSO (distinción hombre / mujer)
+      const torsoTopR = isFemale ? 0.175 : 0.22;
+      const torsoBotR = isFemale ? 0.155 : 0.185;
+      const torso = new THREE.Mesh(new THREE.CylinderGeometry(torsoTopR, torsoBotR, 0.52, 18), shirtMat);
+      torso.position.set(0, 1.0, 0);
       group.add(torso);
 
-      if (topItem.style === 'mech') {
-        // Collar de cristal plateado
-        const cord = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.006, 8, 20, Math.PI), new THREE.MeshStandardMaterial({ color: 0x334155 }));
-        cord.position.set(0, 1.32, 0.09);
-        cord.rotation.x = 0.5;
-        cord.rotation.z = Math.PI;
-        const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.032, 0), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.65, roughness: 0.2 }));
-        crystal.scale.set(0.65, 1.5, 0.65);
-        crystal.position.set(0, 1.21, 0.135);
-        group.add(cord, crystal);
-      } else {
-        const detail = new THREE.Mesh(new THREE.BoxGeometry(topItem.style === 'jacket' ? 0.022 : 0.19, topItem.style === 'jacket' ? torsoHeight : 0.045, 0.02), topAccMat);
-        detail.position.set(0, torsoY + (topItem.style === 'jacket' ? 0 : 0.05), chestTopR * 0.69);
-        group.add(detail);
-      }
+      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.078, 0.12, 12), skinMat);
+      neck.position.set(0, 1.3, 0);
+      group.add(neck);
 
-      // Brazos
-      const isSleeveless = topItem.style === 'tank' || topItem.style === 'gi' || topItem.style === 'mech';
-      const sleeveLen = isSleeveless ? 0.07 : topItem.style === 'jacket' || topItem.style === 'haori' ? 0.42 : 0.19;
-      [-1, 1].forEach(side => {
-        const shoulder = new THREE.Mesh(new THREE.SphereGeometry(upperArmR * 1.15, 14, 14), isSleeveless ? skinMat : topItem.style === 'raglan' ? topAccMat : topMat);
-        shoulder.position.set(side * shoulderX, 1.35, 0);
-        const upperArm = new THREE.Mesh(new THREE.CylinderGeometry(upperArmR, forearmR * 1.05, 0.28, 14), skinMat);
-        upperArm.position.set(side * (shoulderX + 0.015), 1.21, 0);
-        upperArm.rotation.z = side * -0.1;
-        const forearm = new THREE.Mesh(new THREE.CylinderGeometry(forearmR, forearmR * 0.85, 0.25, 14), skinMat);
-        forearm.position.set(side * (shoulderX + 0.04), 0.96, 0.015);
-        forearm.rotation.z = side * -0.1;
-        const handMat = topItem.style === 'mech' ? new THREE.MeshStandardMaterial({ color: 0x6b5344, roughness: 0.85 }) : skinMat;
-        const hand = new THREE.Mesh(new THREE.SphereGeometry(0.048, 12, 12), handMat);
-        hand.position.set(side * (shoulderX + 0.055), 0.82, 0.03);
-        group.add(shoulder, upperArm, forearm, hand);
+      // ACCESORIOS EN CUERPO
+      if (accessory === 'scarf') {
+        const scarfMat = createClothMaterial(accessoryColor);
+        const collarR = isFemale ? 0.095 : 0.105;
+        const collar = new THREE.Mesh(new THREE.TorusGeometry(collarR, 0.038, 12, 24), scarfMat);
+        collar.position.set(0, 1.29, 0);
+        collar.rotation.x = Math.PI / 2;
+        collar.scale.set(1.05, 0.98, 1.08);
+        group.add(collar);
 
-        // Venda en el brazo derecho (estilo mecánico)
-        if (topItem.style === 'mech' && side === -1) {
-          const wrap = new THREE.Mesh(new THREE.CylinderGeometry(upperArmR * 1.16, upperArmR * 1.1, 0.09, 14), new THREE.MeshStandardMaterial({ color: 0xc2a382, roughness: 0.9 }));
-          wrap.position.set(side * (shoulderX + 0.018), 1.17, 0);
-          wrap.rotation.z = side * -0.1;
-          group.add(wrap);
-        }
+        const knot = new THREE.Mesh(new THREE.SphereGeometry(0.046, 12, 10), scarfMat);
+        knot.position.set(0.038, 1.255, collarR + 0.025);
+        knot.scale.set(1.12, 0.85, 0.72);
+        group.add(knot);
 
-        // Llave inglesa en la mano izquierda (estilo mecánico)
-        if (accItem && accItem.style === 'mechkit' && side === 1) {
-          const wrenchMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.78, roughness: 0.25 });
-          const handle = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.3, 0.018), wrenchMat);
-          handle.position.set(side * (shoulderX + 0.06), 0.93, 0.05);
-          handle.rotation.z = -0.25;
-          const headW = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.018, 8, 16, Math.PI * 1.45), wrenchMat);
-          headW.position.set(side * (shoulderX + 0.095), 1.07, 0.05);
-          headW.rotation.z = 0.7;
-          group.add(handle, headW);
-        }
+        const tailZ = isFemale ? 0.172 : 0.212;
+        const scarfTail1 = new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.21, 0.024), scarfMat);
+        scarfTail1.position.set(0.05, 1.135, tailZ);
+        scarfTail1.rotation.z = -0.14;
+        scarfTail1.rotation.x = -0.12;
+        group.add(scarfTail1);
 
-        if (!isSleeveless) {
-          const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(upperArmR * 1.22, upperArmR * 1.12, sleeveLen, 14), topItem.style === 'raglan' ? topAccMat : topMat);
-          sleeve.position.set(side * (shoulderX + 0.012), 1.35 - sleeveLen / 2, 0);
-          sleeve.rotation.z = side * -0.1;
-          group.add(sleeve);
-        }
-      });
-
-      // Cadera y cinturón
-      const hip = new THREE.Mesh(new THREE.CylinderGeometry(waistR * 1.04 * hipScale, waistR * 1.1 * hipScale, 0.16, 20), botMat);
-      hip.scale.set(1.0, 1.0, 0.76);
-      hip.position.y = 0.88;
-      const belt = new THREE.Mesh(new THREE.CylinderGeometry(waistR * 1.08 * hipScale, waistR * 1.08 * hipScale, 0.055, 20), botAccMat);
-      belt.scale.set(1.0, 1.0, 0.77);
-      belt.position.y = 0.945;
-      group.add(hip, belt);
-
-      // Bolsas del cinturón de herramientas
-      if (botItem.style === 'mechpants') {
-        [-1, 1].forEach(side => {
-          const pouch = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.15, 0.14), new THREE.MeshStandardMaterial({ color: 0x7c4a2d, roughness: 0.75 }));
-          pouch.position.set(side * 0.21, 0.86, 0.02);
-          group.add(pouch);
+        const scarfTail2 = new THREE.Mesh(new THREE.BoxGeometry(0.062, 0.14, 0.022), scarfMat);
+        scarfTail2.position.set(-0.012, 1.16, tailZ - 0.004);
+        scarfTail2.rotation.z = 0.16;
+        scarfTail2.rotation.x = -0.10;
+        group.add(scarfTail2);
+      } else if (accessory === 'backpack') {
+        const packMat = createClothMaterial(accessoryColor);
+        const pocketMat = createClothMaterial('#0f172a');
+        const strapMat = createClothMaterial('#1e293b');
+        const packBody = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.34, 0.14), packMat);
+        packBody.position.set(0, 1.03, -0.22);
+        group.add(packBody);
+        const frontPocket = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.15, 0.06), pocketMat);
+        frontPocket.position.set(0, 0.94, -0.30);
+        group.add(frontPocket);
+        [-0.095, 0.095].forEach(sx => {
+          const strap = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.018, 8, 18, Math.PI), strapMat);
+          strap.position.set(sx, 1.15, -0.05);
+          strap.rotation.y = Math.PI / 2;
+          group.add(strap);
         });
+      } else if (accessory === 'medal') {
+        const ribbonMat = createClothMaterial('#2563eb');
+        const metalMat = new THREE.MeshStandardMaterial({ color: accessoryColor, roughness: 0.2, metalness: 0.9 });
+        [-0.045, 0.045].forEach(rx => {
+          const ribbon = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.19, 0.016), ribbonMat);
+          ribbon.position.set(rx, 1.175, isFemale ? 0.175 : 0.21);
+          ribbon.rotation.z = rx < 0 ? 0.34 : -0.34;
+          group.add(ribbon);
+        });
+        const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.072, 0.02, 24), metalMat);
+        disc.rotation.x = Math.PI / 2;
+        disc.position.set(0, 1.075, isFemale ? 0.185 : 0.22);
+        group.add(disc);
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(0.068, 0.01, 10, 24), metalMat);
+        rim.position.set(0, 1.075, isFemale ? 0.194 : 0.229);
+        group.add(rim);
       }
 
+      // Brazos y manos
+      const armGeo = new THREE.CylinderGeometry(0.055, 0.05, 0.42, 12);
       [-1, 1].forEach(side => {
-        const lx = side * (isFemale ? 0.088 : 0.095);
-        const legMat = botItem.style === 'shorts' ? skinMat : botMat;
-        const tR = botItem.style === 'mechpants' ? thighR * 1.32 : thighR;
-        const cR = botItem.style === 'mechpants' ? calfR * 1.42 : calfR;
-        const thigh = new THREE.Mesh(new THREE.CylinderGeometry(tR, cR * 1.04, 0.36, 14), legMat);
-        thigh.position.set(lx, 0.64, 0);
-        const calf = new THREE.Mesh(new THREE.CylinderGeometry(cR, botItem.style === 'mechpants' ? 0.075 : 0.04, 0.36, 14), botItem.style === 'shorts' ? skinMat : botMat);
-        calf.position.set(lx, 0.27, 0);
-        group.add(thigh, calf);
-        if (botItem.style === 'mechpants') {
-          const patch = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.085, 0.015), new THREE.MeshStandardMaterial({ color: 0x6b93b2, roughness: 0.9 }));
-          patch.position.set(lx, 0.48, cR * 0.92);
-          group.add(patch);
-        }
-        if (botItem.style === 'shorts') {
-          const shortLeg = new THREE.Mesh(new THREE.CylinderGeometry(thighR * 1.16, thighR * 1.08, 0.25, 14), botMat);
-          shortLeg.position.set(lx, 0.71, 0);
-          group.add(shortLeg);
-        }
-        const shoeH = shoeItem.style === 'hightop' || shoeItem.style === 'mechboots' ? 0.14 : 0.085;
-        const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.115, shoeH, 0.22), shoeMat);
-        shoe.position.set(lx, shoeH / 2 + 0.028, 0.048);
-        const sole = new THREE.Mesh(new THREE.BoxGeometry(0.125, 0.04, 0.24), shoeAccMat);
-        sole.position.set(lx, 0.02, 0.05);
-        group.add(shoe, sole);
+        const arm = new THREE.Mesh(armGeo, skinMat);
+        arm.position.set(side * (isFemale ? 0.25 : 0.29), 1.02, 0);
+        arm.rotation.z = side * 0.12;
+        group.add(arm);
+        const hand = new THREE.Mesh(new THREE.SphereGeometry(0.052, 10, 10), skinMat);
+        const hx = side * (isFemale ? 0.275 : 0.315);
+        hand.position.set(hx, 0.80, 0);
+        group.add(hand);
       });
+
+      // Piernas y zapatos
+      const legGeo = new THREE.CylinderGeometry(0.07, 0.06, 0.48, 12);
+      [-1, 1].forEach(side => {
+        const leg = new THREE.Mesh(legGeo, pantsMat);
+        leg.position.set(side * 0.11, 0.48, 0);
+        group.add(leg);
+        const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.08, 0.2), shoeMat);
+        shoe.position.set(side * 0.11, 0.20, 0.04);
+        group.add(shoe);
+      });
+
+      // Base circular
+      const pedestal = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.45, 0.48, 0.06, 28),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6, metalness: 0.2 })
+      );
+      pedestal.position.set(0, 0.13, 0);
+      group.add(pedestal);
 
       return group;
     }
 
     function initAvatarViewer(canvasId) {
       const canvas = document.getElementById(canvasId);
-      if (!canvas || typeof THREE === 'undefined') return null;
-      const scene = new THREE.Scene();
-      const camera = new THREE.PerspectiveCamera(38, (canvas.clientWidth || 300) / (canvas.clientHeight || 300), 0.1, 100);
-      camera.position.set(0, 1.15, 3.2);
+      if (!canvas) return null;
       const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 
-      scene.add(new THREE.AmbientLight(0xffffff, 0.75));
-      const key = new THREE.DirectionalLight(0xffffff, 0.85);
-      key.position.set(2, 4, 3);
-      scene.add(key);
-      const rim = new THREE.DirectionalLight(0x34d399, 0.4);
-      rim.position.set(-2, 2, -2);
-      scene.add(rim);
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
+      camera.position.set(0, 1.35, 3.6);
+      camera.lookAt(0, 1.0, 0);
 
-      const pedestal = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.55, 0.62, 0.08, 32),
-        new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.5, metalness: 0.4 })
-      );
-      pedestal.position.y = -0.04;
-      scene.add(pedestal);
+      scene.add(new THREE.AmbientLight(0xffffff, 0.8));
+      const keyLight = new THREE.DirectionalLight(0xffffff, 0.9);
+      keyLight.position.set(2, 4, 3);
+      scene.add(keyLight);
+      const rimLight = new THREE.DirectionalLight(0x34d399, 0.45);
+      rimLight.position.set(-2, 2, -2);
+      scene.add(rimLight);
 
-      const holder = new THREE.Group();
-      scene.add(holder);
+      let mesh = null;
+      let dragging = false;
+      let lastX = 0;
 
-      let dragging = false, lastX = 0;
       const onDown = e => { dragging = true; lastX = e.clientX || (e.touches && e.touches[0].clientX) || 0; };
       const onMove = e => {
-        if (!dragging) return;
+        if (!dragging || !mesh) return;
         const x = e.clientX || (e.touches && e.touches[0].clientX) || 0;
-        holder.rotation.y += (x - lastX) * 0.015;
+        mesh.rotation.y += (x - lastX) * 0.012;
         lastX = x;
       };
-      const onUp = () => dragging = false;
+      const onUp = () => { dragging = false; };
+
       canvas.addEventListener('mousedown', onDown);
       window.addEventListener('mousemove', onMove);
       window.addEventListener('mouseup', onUp);
@@ -856,550 +1237,986 @@
       window.addEventListener('touchmove', onMove, { passive: true });
       window.addEventListener('touchend', onUp);
 
-      const resize = () => {
-        const w = canvas.clientWidth || 300, h = canvas.clientHeight || 300;
+      function resize() {
+        const w = canvas.parentElement.clientWidth || 300;
+        const h = canvas.parentElement.clientHeight || 300;
+        renderer.setSize(w, h, false);
         camera.aspect = w / h;
         camera.updateProjectionMatrix();
-        renderer.setSize(w, h, false);
-      };
-      resize();
-      window.addEventListener('resize', resize);
+      }
 
       const viewer = {
-        holder,
-        resize,
-        showMessage(msg) {
-          const badge = document.getElementById('glbStatusBadge');
-          if (!badge) return;
-          if (!msg) { badge.classList.add('hidden'); return; }
-          badge.textContent = msg;
-          badge.classList.remove('hidden');
+        setAvatar(data) {
+          if (mesh) scene.remove(mesh);
+          mesh = buildChibiAvatarMesh(data);
+          scene.add(mesh);
+          resize();
         },
-        update(avatar) {
-          while (holder.children.length) holder.remove(holder.children[0]);
-          if (avatar.customGlbUrl && typeof THREE.GLTFLoader !== 'undefined') {
-            if (glbModelCache[avatar.customGlbUrl]) {
-              holder.add(glbModelCache[avatar.customGlbUrl].clone());
-              this.showMessage('Modelo .glb cargado');
-              return;
-            }
-            this.showMessage('Cargando modelo 3D...');
-            const loader = new THREE.GLTFLoader();
-            loader.load(
-              avatar.customGlbUrl,
-              gltf => {
-                const model = gltf.scene;
-                const box = new THREE.Box3().setFromObject(model);
-                const size = box.getSize(new THREE.Vector3());
-                const maxDim = Math.max(size.x, size.y, size.z, 0.001);
-                const scale = 1.85 / maxDim;
-                model.scale.setScalar(scale);
-                box.setFromObject(model);
-                const center = box.getCenter(new THREE.Vector3());
-                model.position.x -= center.x;
-                model.position.z -= center.z;
-                model.position.y -= box.min.y;
-                glbModelCache[avatar.customGlbUrl] = model;
-                while (holder.children.length) holder.remove(holder.children[0]);
-                holder.add(model.clone());
-                this.showMessage('Modelo .glb cargado');
-              },
-              undefined,
-              () => {
-                this.showMessage('No se pudo cargar el .glb');
-                holder.add(buildChibiAvatarMesh(avatar));
-              }
-            );
-          } else {
-            this.showMessage('');
-            holder.add(buildChibiAvatarMesh(avatar));
-          }
-        }
+        resize,
+        autoSpin: false
       };
-      const animate = () => {
+
+      function animate() {
         requestAnimationFrame(animate);
-        if (!dragging) holder.rotation.y += 0.004;
+        if (mesh && !dragging && viewer.autoSpin) mesh.rotation.y += 0.004;
         renderer.render(scene, camera);
-      };
+      }
       animate();
+      window.addEventListener('resize', resize);
       return viewer;
     }
 
-    function updateRankingTowers3D(rankingData) {
+    function initRankingTowerViewer() {
       const canvas = document.getElementById('rankingTowerCanvas');
-      if (!canvas || typeof THREE === 'undefined') return;
-      if (!rankingTowerViewer) {
-        const scene = new THREE.Scene();
-        const camera = new THREE.PerspectiveCamera(42, (canvas.clientWidth || 600) / (canvas.clientHeight || 320), 0.1, 100);
-        camera.position.set(0, 3.2, 7.6);
-        camera.lookAt(0, 1.3, 0);
-        const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-        scene.add(new THREE.AmbientLight(0xffffff, 0.78));
-        const dir = new THREE.DirectionalLight(0xffffff, 0.9);
-        dir.position.set(4, 8, 5);
-        scene.add(dir);
-        const holder = new THREE.Group();
-        scene.add(holder);
+      if (!canvas) return null;
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
+      camera.position.set(0, 3.2, 6.2);
+      camera.lookAt(0, 1.0, 0);
 
-        let dragging = false, lastX = 0;
-        canvas.addEventListener('mousedown', e => { dragging = true; lastX = e.clientX; });
-        window.addEventListener('mousemove', e => { if (dragging) { holder.rotation.y += (e.clientX - lastX) * 0.01; lastX = e.clientX; } });
-        window.addEventListener('mouseup', () => dragging = false);
+      scene.add(new THREE.AmbientLight(0xffffff, 0.75));
+      const dir = new THREE.DirectionalLight(0xffffff, 0.85);
+      dir.position.set(4, 6, 4);
+      scene.add(dir);
 
-        const resize = () => {
-          const w = canvas.clientWidth || 600, h = canvas.clientHeight || 320;
-          camera.aspect = w / h;
-          camera.updateProjectionMatrix();
-          renderer.setSize(w, h, false);
-        };
-        resize();
-        window.addEventListener('resize', resize);
+      const towersGroup = new THREE.Group();
+      scene.add(towersGroup);
 
-        const animate = () => {
-          requestAnimationFrame(animate);
-          if (!dragging) holder.rotation.y += 0.002;
-          renderer.render(scene, camera);
-        };
-        animate();
-        rankingTowerViewer = { holder, resize };
+      let dragging = false, lastX = 0;
+      canvas.addEventListener('mousedown', e => { dragging = true; lastX = e.clientX; });
+      window.addEventListener('mousemove', e => { if (dragging) { towersGroup.rotation.y += (e.clientX - lastX) * 0.01; lastX = e.clientX; } });
+      window.addEventListener('mouseup', () => { dragging = false; });
+
+      function resize() {
+        const w = canvas.parentElement.clientWidth || 600;
+        const h = canvas.parentElement.clientHeight || 320;
+        renderer.setSize(w, h, false);
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
       }
 
-      rankingTowerViewer.resize();
-      const { holder } = rankingTowerViewer;
-      while (holder.children.length) holder.remove(holder.children[0]);
+      const viewer = {
+        update(list) {
+          while (towersGroup.children.length) towersGroup.remove(towersGroup.children[0]);
+          const maxVal = Math.max(1, ...list.map(i => i.sessions));
+          const colors = [0x10b981, 0x38bdf8, 0xf59e0b, 0xa855f7, 0x64748b];
+          list.forEach((item, idx) => {
+            const x = (idx - (list.length - 1) / 2) * 1.15;
+            const h = Math.max(0.25, (item.sessions / maxVal) * 2.2);
+            const bar = new THREE.Mesh(
+              new THREE.BoxGeometry(0.75, h, 0.75),
+              new THREE.MeshStandardMaterial({ color: colors[idx % colors.length], roughness: 0.35 })
+            );
+            bar.position.set(x, h / 2, 0);
+            towersGroup.add(bar);
 
-      const maxVal = Math.max(1, ...rankingData.map(r => r.minutes));
-      const colors = [0x10b981, 0x38bdf8, 0xa855f7, 0xf59e0b, 0x64748b];
-      rankingData.forEach((entry, idx) => {
-        const x = (idx - (rankingData.length - 1) / 2) * 1.45;
-        const h = 0.6 + (entry.minutes / maxVal) * 2.1;
-        const tower = new THREE.Mesh(
-          new THREE.BoxGeometry(0.95, h, 0.95),
-          new THREE.MeshStandardMaterial({ color: colors[idx % colors.length], roughness: 0.4, metalness: 0.25 })
-        );
-        tower.position.set(x, h / 2, 0);
-        holder.add(tower);
+            const avMesh = buildChibiAvatarMesh(getUserAvatar(item.userId));
+            avMesh.scale.set(0.46, 0.46, 0.46);
+            avMesh.position.set(x, h - 0.04, 0);
+            towersGroup.add(avMesh);
+          });
+          resize();
+        },
+        resize
+      };
 
-        const av = buildChibiAvatarMesh(getUserAvatar(entry.user.id));
-        av.scale.set(0.68, 0.68, 0.68);
-        av.position.set(x, h, 0);
-        holder.add(av);
-      });
+      function animate() {
+        requestAnimationFrame(animate);
+        renderer.render(scene, camera);
+      }
+      animate();
+      window.addEventListener('resize', resize);
+      return viewer;
     }
 
     // =========================================================================
-    // 4. RENDERS DE INTERFAZ
+    // 3. RENDERIZADO DE UI
     // =========================================================================
     function renderUserSelectors() {
-      const activeSel = document.getElementById('activeUserSelect');
-      const calSel = document.getElementById('calUserFilter');
-      const feedSel = document.getElementById('feedUserFilter');
-      const opts = PARTICIPANTS.map(p => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join('');
-      activeSel.innerHTML = opts;
-      activeSel.value = activeUserId;
-      calSel.innerHTML = `<option value="all">Todo el grupo</option>${opts}`;
-      feedSel.innerHTML = `<option value="all">Todos los participantes</option>${opts}`;
-    }
-
-    function renderProgress() {
-      const myActs = state.activities.filter(a => a.userId === activeUserId);
-      const streak = calculateStreakStats(myActs.map(a => a.date));
-      const uniqueDays = new Set(myActs.map(a => a.date)).size;
-      const totalMins = myActs.reduce((acc, a) => acc + Number(a.minutes || 0), 0);
-      const pct = Math.min(100, Math.round((uniqueDays / 365) * 100));
-
-      document.getElementById('kpiGeneralStreak').textContent = `${streak.current} días`;
-      document.getElementById('kpiBestStreak').textContent = `Mejor: ${streak.best} días`;
-      document.getElementById('kpiActiveDays').textContent = uniqueDays;
-      document.getElementById('kpiTotalMinutes').textContent = totalMins;
-      document.getElementById('kpiTotalSessions').textContent = `${myActs.length} sesiones`;
-      document.getElementById('kpiProgressPct').textContent = `${pct}%`;
-      document.getElementById('kpiProgressBar').style.width = `${pct}%`;
-
-      document.getElementById('modalityStreaksGrid').innerHTML = Object.entries(MODALITIES).map(([key, meta]) => {
-        const s = calculateStreakStats(myActs.filter(a => a.modality === key).map(a => a.date));
-        return `
-          <div class="rounded-2xl bg-slate-950 border border-slate-800 p-4">
-            <span class="inline-block text-[11px] font-semibold px-2 py-0.5 rounded-full border ${meta.badge}">${meta.label}</span>
-            <p class="text-2xl font-extrabold text-white mt-2">${s.current} días</p>
-            <p class="text-[11px] text-slate-500">Mejor racha: ${s.best} días</p>
-          </div>`;
-      }).join('');
-
-      const activeSet = new Set(myActs.map(a => a.date));
-      const cells = [];
-      for (let i = 27; i >= 0; i--) {
-        const d = new Date();
-        d.setDate(d.getDate() - i);
-        const key = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-        const hit = activeSet.has(key);
-        cells.push(`<div title="${key}" class="h-8 rounded-lg ${hit ? 'bg-emerald-500 shadow shadow-emerald-500/30' : 'bg-slate-800/70'}"></div>`);
+      const opts = PARTICIPANTS.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+      const sel = document.getElementById('activeUserSelect');
+      if (sel) {
+        sel.innerHTML = opts;
+        sel.value = state.activeUserId;
       }
-      document.getElementById('heatmapGrid').innerHTML = cells.join('');
-    }
 
-    function renderRankings() {
-      const data = PARTICIPANTS.map(user => {
-        const acts = state.activities.filter(a => a.userId === user.id && (currentRankingMode === 'general' || a.modality === currentRankingMode));
-        return { user, sessions: acts.length, minutes: acts.reduce((acc, a) => acc + Number(a.minutes || 0), 0) };
-      }).sort((a, b) => b.minutes - a.minutes || b.sessions - a.sessions);
+      const calUserFilter = document.getElementById('calUserFilter');
+      if (calUserFilter) calUserFilter.innerHTML = `<option value="all">Todos</option>` + opts;
 
-      document.getElementById('rankingList').innerHTML = data.map((r, i) => `
-        <div class="flex items-center justify-between p-3 rounded-xl bg-slate-950 border border-slate-800">
-          <div class="flex items-center gap-3">
-            <span class="w-7 h-7 rounded-lg flex items-center justify-center font-bold text-xs ${i === 0 ? 'bg-emerald-400 text-slate-950' : 'bg-slate-800 text-slate-300'}">${i + 1}</span>
-            <span class="text-sm font-semibold text-white">${escapeHtml(r.user.name)}</span>
-          </div>
-          <div class="text-right">
-            <p class="text-sm font-bold text-emerald-400">${r.minutes} min</p>
-            <p class="text-[11px] text-slate-500">${r.sessions} sesiones</p>
-          </div>
-        </div>`).join('');
+      const feedUserFilter = document.getElementById('feedUserFilter');
+      if (feedUserFilter) feedUserFilter.innerHTML = `<option value="all">Todos</option>` + opts;
 
-      updateRankingTowers3D(data);
-    }
+      const loginUserList = document.getElementById('loginUserList');
+      if (loginUserList) {
+        loginUserList.innerHTML = PARTICIPANTS.map(p => `
+          <button data-login-user="${p.id}" class="w-full flex items-center justify-between px-4 py-2.5 rounded-xl border text-xs font-semibold transition ${p.id === state.activeUserId ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300' : 'bg-slate-950 border-slate-800 text-slate-300 hover:border-slate-600'}">
+            <span>${p.name}</span>
+            <span>${p.id === state.activeUserId ? 'Activo' : 'Elegir'}</span>
+          </button>
+        `).join('');
 
-    function renderCalendar() {
-      const monthNames = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
-      document.getElementById('calMonthTitle').textContent = `${monthNames[calCurrentMonth]} ${calCurrentYear}`;
-      const filterUser = document.getElementById('calUserFilter').value || 'all';
-      const firstDay = new Date(calCurrentYear, calCurrentMonth, 1).getDay();
-      const offset = (firstDay + 6) % 7;
-      const daysInMonth = new Date(calCurrentYear, calCurrentMonth + 1, 0).getDate();
-
-      let html = '';
-      for (let i = 0; i < offset; i++) html += `<div></div>`;
-      for (let day = 1; day <= daysInMonth; day++) {
-        const key = `${calCurrentYear}-${String(calCurrentMonth+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
-        const acts = state.activities.filter(a => a.date === key && (filterUser === 'all' || a.userId === filterUser));
-        const cmts = state.calendarComments.filter(c => c.date === key && (c.visibility === 'public' || c.userId === activeUserId));
-        const selected = key === calSelectedDate;
-        const dots = acts.slice(0, 3).map(a => `<span class="w-1.5 h-1.5 rounded-full" style="background:${MODALITIES[a.modality].color}"></span>`).join('');
-        html += `
-          <button data-date="${key}" class="cal-day-btn p-2 rounded-xl border text-left transition min-h-[54px] ${selected ? 'bg-emerald-500/20 border-emerald-400' : 'bg-slate-950 border-slate-800 hover:border-slate-600'}">
-            <div class="text-xs font-semibold ${selected ? 'text-emerald-300' : 'text-slate-200'}">${day}</div>
-            <div class="flex items-center gap-1 mt-1">${dots}${cmts.length ? '<span class="text-[9px] text-lime-400">💬</span>' : ''}</div>
-          </button>`;
+        loginUserList.querySelectorAll('[data-login-user]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.activeUserId = btn.dataset.loginUser;
+            saveState();
+            renderAll();
+          });
+        });
       }
-      document.getElementById('calGrid').innerHTML = html;
-      document.querySelectorAll('.cal-day-btn').forEach(btn => {
-        btn.addEventListener('click', () => { calSelectedDate = btn.dataset.date; renderCalendar(); });
+    }
+
+    function renderProfileTab() {
+      const prof = getUserProfile(state.activeUserId);
+      const badge = document.getElementById('profileUserIdBadge');
+      if (badge) badge.textContent = `ID: ${state.activeUserId}`;
+      const nameEl = document.getElementById('profDisplayName');
+      if (!nameEl) return;
+      nameEl.value = prof.displayName || '';
+      document.getElementById('profEmail').value = prof.email || '';
+      const unit = prof.muscleUnit || 'kg';
+      const mass = Number(prof.muscleMass ?? 35);
+      const unitEl = document.getElementById('profMuscleUnit');
+      const massEl = document.getElementById('profMuscleMass');
+      const rangeEl = document.getElementById('profMuscleRange');
+      const previewBadge = document.getElementById('profMusclePreviewBadge');
+      if (unitEl) unitEl.value = unit;
+      if (massEl) massEl.value = mass.toFixed(1);
+      if (rangeEl) rangeEl.value = Math.min(70, Math.max(15, mass));
+      if (previewBadge) previewBadge.textContent = getMuscleVisualMeta(mass, unit).label;
+      const weight = Number(prof.weight ?? 70);
+      const height = Number(prof.height ?? 175);
+      const wEl = document.getElementById('profWeight');
+      const wRange = document.getElementById('profWeightRange');
+      const wPrev = document.getElementById('profWeightPreview');
+      const hEl = document.getElementById('profHeight');
+      const hRange = document.getElementById('profHeightRange');
+      const hPrev = document.getElementById('profHeightPreview');
+      if (wEl) wEl.value = weight.toFixed(1);
+      if (wRange) wRange.value = Math.min(150, Math.max(35, weight));
+      if (wPrev) wPrev.textContent = `${weight.toFixed(1)} kg`;
+      if (hEl) hEl.value = Math.round(height);
+      if (hRange) hRange.value = Math.min(215, Math.max(140, Math.round(height)));
+      if (hPrev) hPrev.textContent = `${Math.round(height)} cm`;
+      document.getElementById('profFavModality').value = prof.favModality || 'fuerza';
+      document.getElementById('profBio').value = prof.bio || '';
+      document.getElementById('profNotifsEnabled').checked = prof.notifsEnabled !== false;
+      document.getElementById('profShareEmailAdmin').checked = prof.shareEmailAdmin !== false;
+    }
+
+    function renderProgressTab() {
+      const stats = getParticipantStats(state.activeUserId, 'general');
+      const prof = getUserProfile(state.activeUserId);
+      const kpiStreak = document.getElementById('kpiGeneralStreak');
+      const kpiBest = document.getElementById('kpiBestStreak');
+      const kpiMuscleValue = document.getElementById('kpiMuscleValue');
+      const kpiMuscleBadge = document.getElementById('kpiMuscleBadge');
+      const kpiMuscleBar = document.getElementById('kpiMuscleBar');
+      const kpiMuscleHint = document.getElementById('kpiMuscleHint');
+      const kpiPct = document.getElementById('kpiProgressPct');
+      const kpiBar = document.getElementById('kpiProgressBar');
+
+      if (kpiStreak) kpiStreak.textContent = `${stats.streak} días`;
+      if (kpiBest) kpiBest.textContent = `Mejor: ${stats.streak} días`;
+      const mVal = Number(prof.muscleMass ?? 35);
+      const mUnit = prof.muscleUnit || 'kg';
+      const meta = getMuscleVisualMeta(mVal, mUnit);
+      if (kpiMuscleValue) kpiMuscleValue.textContent = `${mVal.toFixed(1)} ${mUnit}`;
+      if (kpiMuscleBadge) {
+        kpiMuscleBadge.textContent = meta.label;
+        kpiMuscleBadge.className = `text-[10px] font-bold px-2 py-0.5 rounded-full border ${meta.badgeClass}`;
+      }
+      if (kpiMuscleBar) kpiMuscleBar.style.width = `${meta.pct}%`;
+      if (kpiMuscleHint) kpiMuscleHint.textContent = `${meta.hint} · Edítalo en Perfil`;
+      const pct = Math.min(100, Math.round((stats.activeDays / 365) * 100));
+      if (kpiPct) kpiPct.textContent = `${pct}%`;
+      if (kpiBar) kpiBar.style.width = `${pct}%`;
+
+      const modGrid = document.getElementById('modalityStreaksGrid');
+      if (modGrid) {
+        modGrid.innerHTML = Object.entries(MODALITIES).map(([key, m]) => {
+          const s = getParticipantStats(state.activeUserId, key);
+          return `
+            <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 flex items-center justify-between gap-3">
+              <div>
+                <p class="text-xs font-bold text-white flex items-center gap-1.5"><span>${m.icon}</span> ${m.label}</p>
+                <p class="text-[11px] text-slate-400 mt-0.5">${s.sessions} sesiones registradas</p>
+              </div>
+              <span class="px-2.5 py-1 rounded-full text-xs font-bold border ${m.badge}">${s.streak} d</span>
+            </div>
+          `;
+        }).join('');
+      }
+
+      const heat = document.getElementById('heatmapGrid');
+      if (heat) {
+        const userDates = new Set(state.activities.filter(a => a.userId === state.activeUserId).map(a => a.date));
+        let cells = '';
+        for (let i = 27; i >= 0; i--) {
+          const iso = isoToday(-i);
+          const active = userDates.has(iso);
+          cells += `<div title="${iso}" class="aspect-square rounded-lg border ${active ? 'bg-emerald-500 border-emerald-400 shadow-sm shadow-emerald-500/30' : 'bg-slate-800/80 border-slate-800'}"></div>`;
+        }
+        heat.innerHTML = cells;
+      }
+
+      const myActs = state.activities
+        .filter(a => a.userId === state.activeUserId)
+        .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      const countBadge = document.getElementById('myActivitiesCountBadge');
+      if (countBadge) countBadge.textContent = `${myActs.length}`;
+
+      const myList = document.getElementById('myActivitiesList');
+      if (myList) {
+        myList.innerHTML = myActs.length
+          ? myActs.slice(0, 12).map(a => {
+              const m = MODALITIES[a.modality] || MODALITIES.fuerza;
+              return `
+                <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-950 border border-slate-800 rounded-xl px-4 py-3">
+                  <div class="min-w-0">
+                    <p class="text-xs font-bold text-white flex items-center gap-1.5">
+                      <span>${m.icon}</span> ${a.sport || m.label}
+                      <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full border ${m.badge}">${m.label}</span>
+                    </p>
+                    <p class="text-[11px] text-slate-400 mt-0.5">${a.date}${a.note ? ` · ${a.note}` : ''}</p>
+                  </div>
+                  <button data-delete-act="${a.id}" class="px-3 py-1.5 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 hover:bg-rose-500/25 text-[11px] font-semibold transition">
+                    Eliminar
+                  </button>
+                </div>
+              `;
+            }).join('')
+          : `<p class="text-xs text-slate-500">Todavía no has registrado entrenamientos.</p>`;
+
+        myList.querySelectorAll('[data-delete-act]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const act = state.activities.find(x => x.id === btn.dataset.deleteAct);
+            if (!act) return;
+            pendingDeleteActivityId = act.id;
+            const txt = document.getElementById('deleteConfirmText');
+            if (txt) {
+              const m = MODALITIES[act.modality] || MODALITIES.fuerza;
+              txt.textContent = `¿Seguro que quieres eliminar "${act.sport || m.label}" del ${act.date}?`;
+            }
+            document.getElementById('deleteConfirmModal')?.classList.remove('hidden');
+          });
+        });
+      }
+    }
+
+    function renderRankingsTab() {
+      const list = PARTICIPANTS.map(p => ({
+        ...p,
+        ...getParticipantStats(p.id, currentRankMod)
+      })).sort((a, b) => b.sessions - a.sessions || b.streak - a.streak);
+
+      const rankList = document.getElementById('rankingList');
+      if (rankList) {
+        rankList.innerHTML = list.map((item, idx) => `
+          <div class="flex items-center justify-between gap-3 bg-slate-950 border ${item.userId === state.activeUserId ? 'border-emerald-500/50' : 'border-slate-800'} rounded-xl px-4 py-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="w-7 h-7 rounded-xl bg-slate-900 border border-slate-700 text-xs font-black flex items-center justify-center ${idx === 0 ? 'text-amber-300' : idx === 1 ? 'text-slate-200' : idx === 2 ? 'text-amber-600' : 'text-slate-400'}">${idx + 1}</span>
+              <div class="min-w-0">
+                <p class="text-xs font-bold text-white truncate">${item.name}</p>
+                <p class="text-[11px] text-slate-400">Racha: ${item.streak} días · ${item.activeDays} días activos</p>
+              </div>
+            </div>
+            <span class="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-bold whitespace-nowrap">
+              ${item.sessions} ses.
+            </span>
+          </div>
+        `).join('');
+      }
+
+      if (rankingViewer) rankingViewer.update(list);
+    }
+
+    function renderAdminTab() {
+      const adminSection = document.getElementById('tab-admin');
+      const breakdownGrid = document.getElementById('adminBreakdownGrid');
+      const profilesGrid = document.getElementById('adminProfilesGrid');
+
+      // Protección: no mostrar ni renderizar datos si no es administrador
+      if (!isAdminMode) {
+        if (adminSection) adminSection.classList.add('hidden');
+        if (breakdownGrid) breakdownGrid.innerHTML = '';
+        if (profilesGrid) profilesGrid.innerHTML = '';
+        return;
+      }
+
+      if (adminSection && currentTab === 'admin') {
+        adminSection.classList.remove('hidden');
+      }
+
+      // Reunir TODOS los participantes conocidos (PARTICIPANTS + perfiles + actividades)
+      const allIds = new Set([
+        ...PARTICIPANTS.map(p => p.id),
+        ...Object.keys(state.profiles || {}),
+        ...state.activities.map(a => a.userId)
+      ]);
+      const allParticipants = Array.from(allIds).map(id => {
+        const base = PARTICIPANTS.find(p => p.id === id);
+        const prof = getUserProfile(id);
+        return {
+          id,
+          name: (prof && prof.displayName) || (base && base.name) || id
+        };
       });
 
-      document.getElementById('calSelectedTitle').textContent = `Día ${calSelectedDate}`;
-      const dayActs = state.activities.filter(a => a.date === calSelectedDate && (filterUser === 'all' || a.userId === filterUser));
-      document.getElementById('calDayActivities').innerHTML = dayActs.length
-        ? dayActs.map(a => `<div class="p-2 rounded-xl bg-slate-950 border border-slate-800"><strong class="text-white">${escapeHtml(getParticipantById(a.userId).short)}</strong> · ${MODALITIES[a.modality].label} (${a.minutes} min)</div>`).join('')
-        : '<p class="text-slate-500">Sin entrenamientos este día.</p>';
+      if (breakdownGrid) {
+        breakdownGrid.innerHTML = allParticipants.map(p => {
+          const gen = getParticipantStats(p.id, 'general');
+          const f = getParticipantStats(p.id, 'fuerza');
+          const c = getParticipantStats(p.id, 'cardio');
+          const fl = getParticipantStats(p.id, 'flex');
+          return `
+            <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <p class="text-sm font-bold text-white">${p.name}</p>
+                  <p class="text-[10px] text-slate-500">${gen.sessions} sesiones · Racha ${gen.streak} días · ${gen.activeDays} días activos</p>
+                </div>
+                <span class="text-xs font-black text-amber-300">${gen.totalMinutes} min</span>
+              </div>
+              <div class="space-y-1.5 text-[11px]">
+                <div class="flex justify-between text-slate-300"><span>🏋️ Fuerza</span><span class="font-semibold text-amber-300">${f.totalMinutes} min (${f.sessions} ses.)</span></div>
+                <div class="flex justify-between text-slate-300"><span>🏃 Cardio</span><span class="font-semibold text-sky-300">${c.totalMinutes} min (${c.sessions} ses.)</span></div>
+                <div class="flex justify-between text-slate-300"><span>🧘 Flexibilidad</span><span class="font-semibold text-purple-300">${fl.totalMinutes} min (${fl.sessions} ses.)</span></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
 
-      const dayCmts = state.calendarComments.filter(c => c.date === calSelectedDate && (c.visibility === 'public' || c.userId === activeUserId));
-      document.getElementById('calDayComments').innerHTML = dayCmts.length
-        ? dayCmts.map(c => `<div class="p-2 rounded-xl bg-slate-950 border border-slate-800"><div class="flex justify-between text-[10px] text-slate-400 mb-0.5"><span>${escapeHtml(getParticipantById(c.userId).short)}</span><span>${c.visibility === 'public' ? 'Público' : 'Privado'}</span></div><p class="text-slate-200">${escapeHtml(c.text)}</p></div>`).join('')
-        : '<p class="text-slate-500">No hay comentarios aún.</p>';
+      if (profilesGrid) {
+        profilesGrid.innerHTML = allParticipants.map(p => {
+          const prof = getUserProfile(p.id);
+          const fav = MODALITIES[prof.favModality] || MODALITIES.fuerza;
+          const bmiMeta = getBmiMeta(prof.weight, prof.height);
+          return `
+            <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4 space-y-2.5 text-xs">
+              <div class="flex items-center justify-between gap-2">
+                <p class="font-bold text-white truncate">${prof.displayName || p.name}</p>
+                <span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">${p.id}</span>
+              </div>
+              <p class="text-[11px] text-amber-300 truncate">${prof.email ? prof.email : 'Sin correo registrado'}${prof.shareEmailAdmin === false ? ' (privado)' : ''}</p>
+              <div class="flex items-center justify-between text-[11px] text-slate-400 pt-1 border-t border-slate-800/80">
+                <span>Masa muscular: <strong class="text-lime-300">${Number(prof.muscleMass ?? 35).toFixed(1)} ${prof.muscleUnit || 'kg'}</strong></span>
+                <span>${fav.icon} ${fav.label}</span>
+              </div>
+              <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5 space-y-1.5">
+                <div class="flex items-center justify-between text-[11px]">
+                  <span class="text-slate-400">Peso / Altura</span>
+                  <span class="font-semibold text-slate-200">${Number(prof.weight ?? 70).toFixed(1)} kg · ${Math.round(prof.height ?? 175)} cm</span>
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-black text-white">IMC: ${bmiMeta.bmi.toFixed(1)}</span>
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${bmiMeta.badgeClass}">${bmiMeta.label}</span>
+                </div>
+                <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+                  <div class="h-full bg-gradient-to-r ${bmiMeta.barColor} rounded-full transition-all duration-500" style="width:${bmiMeta.pct}%"></div>
+                </div>
+                <div class="flex justify-between text-[9px] text-slate-500">
+                  <span>Bajo</span><span>Normal</span><span>Sobrepeso</span><span>Obesidad</span>
+                </div>
+              </div>
+              ${prof.bio ? `<p class="text-[11px] text-slate-400 italic">"${prof.bio}"</p>` : ''}
+              <p class="text-[10px] text-slate-500">Notificaciones: ${prof.notifsEnabled !== false ? 'Activadas' : 'Desactivadas'}</p>
+            </div>
+          `;
+        }).join('');
+      }
     }
 
-    function renderFeed() {
-      const mod = document.getElementById('feedModFilter').value;
-      const usr = document.getElementById('feedUserFilter').value;
-      const q = document.getElementById('feedSearch').value.trim().toLowerCase();
+    function renderCalendarTab() {
+      const monthNames = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+      const calMonthTitle = document.getElementById('calMonthTitle');
+      const calUserFilter = document.getElementById('calUserFilter');
+      const calGrid = document.getElementById('calGrid');
+      const calSelectedTitle = document.getElementById('calSelectedTitle');
+      const calDayActivities = document.getElementById('calDayActivities');
+      const calDayComments = document.getElementById('calDayComments');
+      if (!calMonthTitle || !calGrid) return;
+
+      calMonthTitle.textContent = `${monthNames[calMonth]} ${calYear}`;
+      const userFilter = (calUserFilter && calUserFilter.value) || 'all';
+      const firstDay = new Date(calYear, calMonth, 1);
+      const startOffset = (firstDay.getDay() + 6) % 7;
+      const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+
+      let html = '';
+      for (let i = 0; i < startOffset; i++) html += `<div></div>`;
+      for (let d = 1; d <= daysInMonth; d++) {
+        const iso = `${calYear}-${String(calMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const hasAct = state.activities.some(a => a.date === iso && (userFilter === 'all' || a.userId === userFilter));
+        const selected = iso === calSelectedDate;
+        html += `<button data-cal-day="${iso}" class="h-10 rounded-xl text-xs font-semibold border transition ${selected ? 'border-emerald-400 bg-emerald-500/20 text-emerald-300' : hasAct ? 'border-slate-700 bg-slate-800 text-white' : 'border-slate-800/70 bg-slate-950 text-slate-400'}">${d}</button>`;
+      }
+      calGrid.innerHTML = html;
+      calGrid.querySelectorAll('[data-cal-day]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          calSelectedDate = btn.dataset.calDay;
+          renderCalendarTab();
+        });
+      });
+
+      if (calSelectedTitle) calSelectedTitle.textContent = `Día ${calSelectedDate}`;
+      const acts = state.activities.filter(a => a.date === calSelectedDate && (userFilter === 'all' || a.userId === userFilter));
+      if (calDayActivities) {
+        calDayActivities.innerHTML = acts.length
+          ? acts.map(a => {
+              const p = PARTICIPANTS.find(x => x.id === a.userId);
+              const sportTag = a.sport ? ` · ${a.sport}` : '';
+              return `<div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800"><span class="font-bold text-white">${p ? p.short : ''}:</span> ${MODALITIES[a.modality].label}${sportTag} (${a.minutes} min) <div class="text-slate-400">${a.note || ''}</div></div>`;
+            }).join('')
+          : `<p class="text-slate-500">Sin entrenamientos registrados.</p>`;
+      }
+
+      const cmts = (state.comments[calSelectedDate] || []).filter(c => c.visibility === 'public' || c.userId === state.activeUserId);
+      if (calDayComments) {
+        calDayComments.innerHTML = cmts.length
+          ? cmts.map(c => `<div class="p-2 rounded-lg bg-slate-950 border border-slate-800"><span class="font-bold text-emerald-400">${c.author}:</span> ${c.text}</div>`).join('')
+          : `<p class="text-slate-500">Sin comentarios.</p>`;
+      }
+    }
+
+    function renderFeedTab() {
+      const modF = document.getElementById('feedModFilter').value;
+      const userF = document.getElementById('feedUserFilter').value;
+      const search = (document.getElementById('feedSearch').value || '').toLowerCase();
       const sort = document.getElementById('feedSort').value;
 
       let list = state.activities.filter(a =>
-        (mod === 'all' || a.modality === mod) &&
-        (usr === 'all' || a.userId === usr) &&
-        (!q || (a.note || '').toLowerCase().includes(q) || getParticipantById(a.userId).name.toLowerCase().includes(q))
+        (modF === 'all' || a.modality === modF) &&
+        (userF === 'all' || a.userId === userF) &&
+        (!search || (a.note || '').toLowerCase().includes(search) || (a.sport || '').toLowerCase().includes(search))
       );
-      list.sort((a, b) => sort === 'duration' ? b.minutes - a.minutes : (b.createdAt || '').localeCompare(a.createdAt || ''));
+      list.sort((a, b) => sort === 'duration' ? b.minutes - a.minutes : (b.createdAt || 0) - (a.createdAt || 0));
 
-      document.getElementById('feedList').innerHTML = list.length ? list.map(a => {
-        const reacts = state.reactions[a.id] || {};
+      const reactionsList = ['🔥', '💪', '👏'];
+      document.getElementById('feedList').innerHTML = list.map(a => {
+        const p = PARTICIPANTS.find(x => x.id === a.userId) || { name: 'Participante', short: '?', color: 'from-slate-600 to-slate-500' };
+        const m = MODALITIES[a.modality] || MODALITIES.fuerza;
+        const initials = p.short.slice(0, 2).toUpperCase();
+        const rMap = a.reactions || {};
+
+        const reactionButtons = reactionsList.map(emoji => {
+          const users = Array.isArray(rMap[emoji]) ? rMap[emoji] : [];
+          const reacted = users.includes(state.activeUserId);
+          return `
+            <button data-react-act="${a.id}" data-react-emoji="${emoji}" class="px-2.5 py-1 rounded-full text-xs font-semibold border transition flex items-center gap-1 ${reacted ? 'bg-emerald-500/20 border-emerald-400 text-emerald-300' : 'bg-slate-950 border-slate-800 text-slate-300 hover:border-slate-600'}">
+              <span>${emoji}</span>
+              <span>${users.length}</span>
+            </button>
+          `;
+        }).join('');
+
         return `
-          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2">
-            <div class="flex items-center justify-between flex-wrap gap-2">
-              <div class="flex items-center gap-2">
-                <strong class="text-sm text-white">${escapeHtml(getParticipantById(a.userId).name)}</strong>
-                <span class="text-[11px] px-2 py-0.5 rounded-full border ${MODALITIES[a.modality].badge}">${MODALITIES[a.modality].label}</span>
+          <article class="bg-slate-900 border border-slate-800 ${m.border} rounded-2xl p-4 flex flex-col justify-between gap-3 transition shadow-lg">
+            <div class="flex items-start justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-2xl bg-gradient-to-br ${p.color} text-slate-950 font-black text-xs flex items-center justify-center shrink-0 shadow">
+                  ${initials}
+                </div>
+                <div class="min-w-0">
+                  <p class="text-xs font-bold text-white truncate">${p.name}</p>
+                  <p class="text-[11px] text-slate-400 truncate">${a.date}${a.sport ? ` · ${a.sport}` : ''}</p>
+                </div>
               </div>
-              <span class="text-xs text-slate-400">${a.date} · <strong class="text-emerald-400">${a.minutes} min</strong></span>
+              <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold border whitespace-nowrap ${m.badge}">${m.icon} ${m.label}</span>
             </div>
-            ${a.note ? `<p class="text-xs text-slate-300">${escapeHtml(a.note)}</p>` : ''}
-            <div class="flex items-center gap-2 pt-1">
-              ${REACTION_EMOJIS.map(e => `<button data-id="${a.id}" data-emoji="${e}" class="react-btn px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-800 hover:border-emerald-400 text-xs">${e} ${reacts[e] || 0}</button>`).join('')}
-            </div>
-          </div>`;
-      }).join('') : '<div class="bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center text-xs text-slate-500">Todavía no hay actividades. Registra una en <strong>Mi Progreso</strong> o pulsa <strong>+ Simular actividad de otro</strong>.</div>';
 
-      document.querySelectorAll('.react-btn').forEach(btn => {
+            <div class="bg-slate-950/80 border border-slate-800/80 rounded-xl p-3 flex items-center justify-between gap-3">
+              <p class="text-xs text-slate-200">${a.note || 'Entrenamiento completado'}</p>
+              <span class="text-sm font-black text-emerald-400 whitespace-nowrap">${a.minutes}m</span>
+            </div>
+
+            <div class="flex items-center justify-between gap-2 pt-1">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                ${reactionButtons}
+              </div>
+              <span class="text-[10px] text-slate-500">Pulsa para animar</span>
+            </div>
+          </article>
+        `;
+      }).join('') || `<p class="text-xs text-slate-500 col-span-full">No hay resultados.</p>`;
+
+      document.querySelectorAll('[data-react-act]').forEach(btn => {
         btn.addEventListener('click', () => {
-          const id = btn.dataset.id, emoji = btn.dataset.emoji;
-          if (!state.reactions[id]) state.reactions[id] = {};
-          state.reactions[id][emoji] = (state.reactions[id][emoji] || 0) + 1;
+          const actId = btn.dataset.reactAct;
+          const emoji = btn.dataset.reactEmoji;
+          const act = state.activities.find(x => x.id === actId);
+          if (!act) return;
+          if (!act.reactions) act.reactions = {};
+          if (!Array.isArray(act.reactions[emoji])) act.reactions[emoji] = [];
+          const idx = act.reactions[emoji].indexOf(state.activeUserId);
+          if (idx >= 0) {
+            act.reactions[emoji].splice(idx, 1);
+          } else {
+            act.reactions[emoji].push(state.activeUserId);
+          }
           saveState();
-          renderFeed();
+          renderFeedTab();
         });
       });
     }
 
-    function renderAvatarSection() {
-      const av = getUserAvatar(activeUserId);
-      const stats = getUserAchievementStats(activeUserId);
-      const unlockedCount = AVATAR_ITEMS.filter(i => i.check(stats).unlocked).length;
-      document.getElementById('avatarUnlockedBadge').textContent = `${unlockedCount}/${AVATAR_ITEMS.length} desbloqueados`;
+    function renderAvatarTab() {
+      const av = getUserAvatar();
+      document.getElementById('avatarGenderBadge').textContent = av.gender === 'female' ? 'Mujer' : 'Hombre';
 
       document.querySelectorAll('.gender-btn').forEach(btn => {
         const active = btn.dataset.gender === av.gender;
-        btn.className = `gender-btn py-2 rounded-xl text-xs font-bold border transition ${active ? 'bg-emerald-500 text-slate-950 border-emerald-400' : 'bg-slate-950 text-slate-300 border-slate-800 hover:border-slate-600'}`;
+        btn.className = `gender-btn py-2.5 rounded-xl text-xs font-bold border transition ${active ? 'bg-emerald-500 text-slate-950 border-emerald-400' : 'bg-slate-950 text-slate-300 border-slate-700 hover:border-slate-500'}`;
       });
 
-      document.getElementById('avatarSkinPicker').innerHTML = AVATAR_SKIN_TONES.map(hex =>
-        `<button data-skin="${hex}" class="skin-btn w-7 h-7 rounded-full border-2 ${av.skin === hex ? 'border-emerald-400 scale-110' : 'border-slate-700'}" style="background:${hex}"></button>`
+      document.getElementById('avatarSkinPicker').innerHTML = AVATAR_SKIN_TONES.map(c =>
+        `<button data-skin="${c}" class="w-8 h-8 rounded-full border-2 ${av.skin === c ? 'border-emerald-400 scale-110' : 'border-slate-700'} transition" style="background:${c}"></button>`
       ).join('');
-      document.querySelectorAll('.skin-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          state.avatars[activeUserId] = { ...getUserAvatar(activeUserId), skin: btn.dataset.skin };
-          saveState(); renderAvatarSection();
-        });
-      });
+      document.querySelectorAll('[data-skin]').forEach(btn => btn.addEventListener('click', () => {
+        av.skin = btn.dataset.skin; saveState(); renderAvatarTab();
+      }));
 
-      document.getElementById('avatarHairPicker').innerHTML = AVATAR_HAIR_COLORS.map(hex =>
-        `<button data-hair="${hex}" class="hair-btn w-7 h-7 rounded-full border-2 ${av.hair === hex ? 'border-emerald-400 scale-110' : 'border-slate-700'}" style="background:${hex}"></button>`
+      document.getElementById('avatarHairPicker').innerHTML = AVATAR_HAIR_COLORS.map(c =>
+        `<button data-hair="${c}" class="w-8 h-8 rounded-full border-2 ${av.hair === c ? 'border-emerald-400 scale-110' : 'border-slate-700'} transition" style="background:${c}"></button>`
       ).join('');
-      document.querySelectorAll('.hair-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          state.avatars[activeUserId] = { ...getUserAvatar(activeUserId), hair: btn.dataset.hair };
-          saveState(); renderAvatarSection();
-        });
-      });
+      document.querySelectorAll('[data-hair]').forEach(btn => btn.addEventListener('click', () => {
+        av.hair = btn.dataset.hair; saveState(); renderAvatarTab();
+      }));
 
-      const items = AVATAR_ITEMS.filter(i => i.category === currentWardrobeCat);
-      document.getElementById('wardrobeGrid').innerHTML = items.map(item => {
-        const res = item.check(stats);
-        const equipped = av[item.category] === item.id;
-        return `
-          <div class="p-3 rounded-2xl bg-slate-950 border ${equipped ? 'border-emerald-400' : 'border-slate-800'} flex flex-col justify-between gap-2">
-            <div>
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-xs font-bold text-white">${escapeHtml(item.name)}</span>
-                <span class="w-4 h-4 rounded-full border border-slate-700" style="background:${item.color}"></span>
-              </div>
-              <p class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(item.requirement)} (${res.current}/${res.target})</p>
-            </div>
-            <button data-item="${item.id}" class="equip-btn w-full py-1.5 rounded-xl text-xs font-bold transition ${equipped ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : res.unlocked ? 'bg-emerald-500 text-slate-950 hover:opacity-90' : 'bg-slate-800 text-slate-500 cursor-not-allowed'}" ${res.unlocked ? '' : 'disabled'}>
-              ${equipped ? 'Equipado' : res.unlocked ? 'Equipar' : 'Bloqueado'}
-            </button>
-          </div>`;
-      }).join('');
+      document.getElementById('collectibleHeadPicker').innerHTML = COLLECTIBLE_HEAD_SCALES.map(h =>
+        `<button data-head-scale="${h.id}" class="px-2 py-2 rounded-xl text-[11px] font-semibold border transition ${Number(av.headScale) === h.id ? 'bg-emerald-500/20 border-emerald-400 text-emerald-300' : 'bg-slate-950 border-slate-700 text-slate-300 hover:border-slate-500'}">${h.label}</button>`
+      ).join('');
+      document.querySelectorAll('[data-head-scale]').forEach(btn => btn.addEventListener('click', () => {
+        av.headScale = Number(btn.dataset.headScale); saveState(); renderAvatarTab();
+      }));
+      const hairOptions = COLLECTIBLE_HAIRSTYLES_BY_GENDER[av.gender] || COLLECTIBLE_HAIRSTYLES_BY_GENDER.male;
+      document.getElementById('collectibleHairPicker').innerHTML = hairOptions.map(h =>
+        `<button data-hair-style="${h.id}" class="px-2 py-2 rounded-xl text-[11px] font-semibold border transition ${av.hairStyle === h.id ? 'bg-emerald-500/20 border-emerald-400 text-emerald-300' : 'bg-slate-950 border-slate-700 text-slate-300 hover:border-slate-500'}">${h.label}</button>`
+      ).join('');
+      document.querySelectorAll('[data-hair-style]').forEach(btn => btn.addEventListener('click', () => {
+        av.hairStyle = btn.dataset.hairStyle; saveState(); renderAvatarTab();
+      }));
 
-      document.querySelectorAll('.equip-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const item = AVATAR_ITEMS.find(i => i.id === btn.dataset.item);
-          if (!item) return;
-          state.avatars[activeUserId] = { ...getUserAvatar(activeUserId), [item.category]: item.id };
-          saveState(); renderAvatarSection();
-        });
-      });
+      document.getElementById('collectibleAccessoryPicker').innerHTML = COLLECTIBLE_ACCESSORIES.map(acc =>
+        `<button data-accessory="${acc.id}" class="px-2 py-2 rounded-xl text-[11px] font-semibold border transition ${av.accessory === acc.id ? 'bg-emerald-500/20 border-emerald-400 text-emerald-300' : 'bg-slate-950 border-slate-700 text-slate-300 hover:border-slate-500'}">${acc.label}</button>`
+      ).join('');
+      document.querySelectorAll('[data-accessory]').forEach(btn => btn.addEventListener('click', () => {
+        av.accessory = btn.dataset.accessory; saveState(); renderAvatarTab();
+      }));
 
-      if (avatarViewers.main) { avatarViewers.main.resize(); avatarViewers.main.update(av); }
-      if (avatarViewers.login) { avatarViewers.login.resize(); avatarViewers.login.update(av); }
+      const accColorWrap = document.getElementById('collectibleAccessoryColorWrap');
+      const accColors = COLLECTIBLE_ACCESSORY_COLORS[av.accessory];
+      if (accColors && accColors.length) {
+        accColorWrap.classList.remove('hidden');
+        const currentAccColor = (av.accessoryColors && av.accessoryColors[av.accessory]) || COLLECTIBLE_ACCESSORY_DEFAULT_COLOR[av.accessory];
+        document.getElementById('collectibleAccessoryColorPicker').innerHTML = accColors.map(c =>
+          `<button data-acc-color="${c}" class="w-8 h-8 rounded-full border-2 ${currentAccColor === c ? 'border-emerald-400 scale-110' : 'border-slate-700'} transition" style="background:${c}"></button>`
+        ).join('');
+        document.querySelectorAll('[data-acc-color]').forEach(btn => btn.addEventListener('click', () => {
+          if (!av.accessoryColors) av.accessoryColors = {};
+          av.accessoryColors[av.accessory] = btn.dataset.accColor;
+          saveState();
+          renderAvatarTab();
+        }));
+      } else {
+        accColorWrap.classList.add('hidden');
+      }
+
+      document.getElementById('collectibleShirtPicker').innerHTML = COLLECTIBLE_SHIRT_COLORS.map(c =>
+        `<button data-shirt="${c}" class="w-8 h-8 rounded-full border-2 ${av.shirtColor === c ? 'border-emerald-400 scale-110' : 'border-slate-700'} transition" style="background:${c}"></button>`
+      ).join('');
+      document.querySelectorAll('[data-shirt]').forEach(btn => btn.addEventListener('click', () => {
+        av.shirtColor = btn.dataset.shirt; saveState(); renderAvatarTab();
+      }));
+
+      if (mainAvatarViewer) mainAvatarViewer.setAvatar(av);
+      if (loginAvatarViewer) loginAvatarViewer.setAvatar(av);
+      renderRankingsTab();
+    }
+
+    function renderNotifications() {
+      const others = state.notifications.filter(n => n.userId !== state.activeUserId);
+      const badge = document.getElementById('notifBadge');
+      if (others.length) {
+        badge.textContent = others.length;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+      document.getElementById('notifList').innerHTML = others.length
+        ? others.map(n => `<div class="p-2 rounded-xl bg-slate-950 border border-slate-800">${n.text}</div>`).join('')
+        : `<p class="text-slate-500">Sin avisos nuevos.</p>`;
     }
 
     function renderAll() {
       renderUserSelectors();
+      renderProgressTab();
+      renderRankingsTab();
+      renderAdminTab();
+      renderProfileTab();
+      renderCalendarTab();
+      renderFeedTab();
+      renderAvatarTab();
       renderNotifications();
-      renderProgress();
-      renderRankings();
-      renderCalendar();
-      renderFeed();
-      renderAvatarSection();
     }
 
     // =========================================================================
-    // 5. EVENTOS E INICIALIZACIÓN
+    // 4. EVENTOS E INICIALIZACIÓN
     // =========================================================================
-    document.getElementById('actDate').value = getTodayYYYYMMDD();
+    function bindEvents() {
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const targetTab = btn.dataset.tab;
+          if (targetTab === 'admin' && !isAdminMode) {
+            return;
+          }
+          currentTab = targetTab;
+          document.querySelectorAll('.tab-btn').forEach(b => {
+            if (b.dataset.tab === 'admin' && !isAdminMode) {
+              b.className = 'tab-btn hidden px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition text-amber-300 hover:bg-amber-500/10 border border-amber-500/30';
+              return;
+            }
+            b.className = b === btn
+              ? 'tab-btn px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition bg-emerald-500 text-slate-950'
+              : 'tab-btn px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition text-slate-400 hover:text-white hover:bg-slate-900';
+          });
+          document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+          document.getElementById(`tab-${currentTab}`).classList.remove('hidden');
+          if (currentTab === 'profile' && mainAvatarViewer) mainAvatarViewer.resize();
+          if (currentTab === 'rankings' && rankingViewer) rankingViewer.resize();
+        });
+      });
 
-    document.querySelectorAll('.tab-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const target = btn.dataset.tab;
-        document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
-        document.getElementById(`tab-${target}`)?.classList.remove('hidden');
+      document.getElementById('activeUserSelect')?.addEventListener('change', e => {
+        state.activeUserId = e.target.value;
+        saveState();
+        renderAll();
+      });
+
+      const toggleSpinBtn = document.getElementById('toggleAvatarSpinBtn');
+      const syncSpinUI = () => {
+        if (mainAvatarViewer) mainAvatarViewer.autoSpin = avatarAutoSpin;
+        if (loginAvatarViewer) loginAvatarViewer.autoSpin = avatarAutoSpin;
+        if (toggleSpinBtn) {
+          toggleSpinBtn.textContent = avatarAutoSpin ? 'Giro: ON' : 'Giro: OFF';
+          toggleSpinBtn.className = avatarAutoSpin
+            ? 'text-[11px] font-semibold px-2.5 py-1 rounded-full border border-emerald-500/40 bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30 transition'
+            : 'text-[11px] font-semibold px-2.5 py-1 rounded-full border border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700 transition';
+        }
+      };
+      toggleSpinBtn?.addEventListener('click', () => {
+        avatarAutoSpin = !avatarAutoSpin;
+        syncSpinUI();
+      });
+      syncSpinUI();
+
+      document.querySelectorAll('.gender-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const av = getUserAvatar();
+          av.gender = btn.dataset.gender;
+          av.hairStyle = 'default';
+          saveState();
+          renderAvatarTab();
+        });
+      });
+
+      document.querySelectorAll('.rank-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          currentRankMod = btn.dataset.rank;
+          document.querySelectorAll('.rank-btn').forEach(b => {
+            b.className = b === btn
+              ? 'rank-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-500 text-slate-950'
+              : 'rank-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 text-slate-300 border border-slate-800';
+          });
+          renderRankingsTab();
+        });
+      });
+
+      document.getElementById('actModality')?.addEventListener('change', populateSportSelect);
+
+      document.getElementById('activityForm')?.addEventListener('submit', e => {
+        e.preventDefault();
+        state.activities.unshift({
+          id: 'a' + Date.now(),
+          userId: state.activeUserId,
+          modality: document.getElementById('actModality').value,
+          sport: document.getElementById('actSport').value,
+          minutes: Number(document.getElementById('actMinutes').value),
+          date: document.getElementById('actDate').value,
+          note: document.getElementById('actNote').value.trim(),
+          createdAt: Date.now(),
+          reactions: {}
+        });
+        document.getElementById('actNote').value = '';
+        saveState();
+        renderAll();
+        showToast('Entrenamiento guardado');
+      });
+
+      const deleteModal = document.getElementById('deleteConfirmModal');
+      document.getElementById('cancelDeleteBtn')?.addEventListener('click', () => {
+        pendingDeleteActivityId = null;
+        if (deleteModal) deleteModal.classList.add('hidden');
+      });
+      document.getElementById('confirmDeleteBtn')?.addEventListener('click', () => {
+        if (!pendingDeleteActivityId) return;
+        state.activities = state.activities.filter(a => a.id !== pendingDeleteActivityId);
+        pendingDeleteActivityId = null;
+        if (deleteModal) deleteModal.classList.add('hidden');
+        saveState();
+        renderAll();
+        showToast('Actividad eliminada');
+      });
+
+      document.getElementById('calPrevMonthBtn')?.addEventListener('click', () => {
+        calMonth--; if (calMonth < 0) { calMonth = 11; calYear--; } renderCalendarTab();
+      });
+      document.getElementById('calNextMonthBtn')?.addEventListener('click', () => {
+        calMonth++; if (calMonth > 11) { calMonth = 0; calYear++; } renderCalendarTab();
+      });
+      document.getElementById('calTodayBtn')?.addEventListener('click', () => {
+        const now = new Date(); calYear = now.getFullYear(); calMonth = now.getMonth(); calSelectedDate = isoToday(0); renderCalendarTab();
+      });
+      document.getElementById('calUserFilter')?.addEventListener('change', renderCalendarTab);
+
+      document.getElementById('calCommentForm')?.addEventListener('submit', e => {
+        e.preventDefault();
+        const text = document.getElementById('calCommentText').value.trim();
+        if (!text) return;
+        const p = PARTICIPANTS.find(x => x.id === state.activeUserId);
+        if (!state.comments[calSelectedDate]) state.comments[calSelectedDate] = [];
+        state.comments[calSelectedDate].push({
+          userId: state.activeUserId,
+          author: p ? p.short : 'Tú',
+          text,
+          visibility: document.getElementById('calCommentVisibility').value
+        });
+        document.getElementById('calCommentText').value = '';
+        saveState();
+        renderCalendarTab();
+      });
+
+      ['feedModFilter', 'feedUserFilter', 'feedSort'].forEach(id => document.getElementById(id)?.addEventListener('change', renderFeedTab));
+      document.getElementById('feedSearch')?.addEventListener('input', renderFeedTab);
+
+      document.getElementById('simulateOtherBtn')?.addEventListener('click', () => {
+        const others = PARTICIPANTS.filter(p => p.id !== state.activeUserId);
+        const p = others[Math.floor(Math.random() * others.length)];
+        const mods = Object.keys(MODALITIES);
+        const mod = mods[Math.floor(Math.random() * mods.length)];
+        const sports = SPORTS_BY_MODALITY[mod] || ['Otro'];
+        const sport = sports[Math.floor(Math.random() * sports.length)];
+        const minutes = 25 + Math.floor(Math.random() * 40);
+        state.activities.unshift({
+          id: 'a' + Date.now(),
+          userId: p.id,
+          date: isoToday(0),
+          modality: mod,
+          sport,
+          minutes,
+          note: `Actividad simulada de ${p.short}`,
+          createdAt: Date.now(),
+          reactions: {}
+        });
+        state.notifications.unshift({
+          userId: p.id,
+          text: `${p.short} registró ${sport} (${minutes} min)`
+        });
+        saveState();
+        renderAll();
+        showToast(`Actividad simulada de ${p.short}`);
+      });
+
+      document.getElementById('notifBtn')?.addEventListener('click', () => {
+        document.getElementById('notifDropdown')?.classList.toggle('hidden');
+      });
+      document.getElementById('clearNotifsBtn')?.addEventListener('click', () => {
+        state.notifications = []; saveState(); renderNotifications();
+      });
+
+      const modal = document.getElementById('loginModal');
+      document.getElementById('openLoginModalBtn')?.addEventListener('click', () => {
+        currentTab = 'profile';
         document.querySelectorAll('.tab-btn').forEach(b => {
-          b.className = b.dataset.tab === target
-            ? 'tab-btn px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition bg-emerald-500 text-slate-950'
-            : 'tab-btn px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition text-slate-400 hover:text-white hover:bg-slate-900';
+          if (b.dataset.tab === 'admin' && !isAdminMode) {
+            b.className = 'tab-btn hidden px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition text-amber-300 hover:bg-amber-500/10 border border-amber-500/30';
+            return;
+          }
+          b.className = 'tab-btn px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition text-slate-400 hover:text-white hover:bg-slate-900';
         });
-        if (target === 'avatar') setTimeout(() => avatarViewers.main?.resize(), 50);
-        if (target === 'rankings') setTimeout(() => renderRankings(), 50);
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+        document.getElementById('tab-profile')?.classList.remove('hidden');
+        if (mainAvatarViewer) mainAvatarViewer.resize();
       });
-    });
+      document.getElementById('openUserSwitchModalBtn')?.addEventListener('click', () => {
+        if (modal) modal.classList.remove('hidden');
+        if (loginAvatarViewer) loginAvatarViewer.resize();
+      });
+      document.getElementById('closeLoginModalBtn')?.addEventListener('click', () => modal?.classList.add('hidden'));
+      document.getElementById('enterAppFromLoginBtn')?.addEventListener('click', () => modal?.classList.add('hidden'));
 
-    document.getElementById('activeUserSelect').addEventListener('change', e => {
-      activeUserId = e.target.value;
-      renderAll();
-    });
+      const adminModal = document.getElementById('adminPasswordModal');
+      const adminInput = document.getElementById('adminPasswordInput');
+      const adminErr = document.getElementById('adminPasswordError');
+      const syncAdminUI = () => {
+        const lockBtn = document.getElementById('adminLockBtn');
+        const lockIcon = document.getElementById('adminLockIcon');
+        const tabBtn = document.getElementById('adminTabBtn');
+        if (lockIcon) lockIcon.textContent = isAdminMode ? '🔓' : '🔒';
+        if (lockBtn) {
+          lockBtn.title = isAdminMode ? 'Cerrar sesión de Administrador' : 'Acceso Administrador';
+          lockBtn.className = isAdminMode
+            ? 'p-2 rounded-xl bg-amber-500/20 border border-amber-400 text-amber-200 transition'
+            : 'p-2 rounded-xl bg-slate-900 border border-amber-500/40 text-amber-300 hover:bg-amber-500/10 transition';
+        }
+        if (tabBtn) tabBtn.classList.toggle('hidden', !isAdminMode);
+        if (!isAdminMode && currentTab === 'admin') {
+          document.querySelector('.tab-btn[data-tab="progress"]')?.click();
+        }
+        renderAdminTab();
+      };
 
-    document.getElementById('notifBtn').addEventListener('click', () => {
-      document.getElementById('notifDropdown').classList.toggle('hidden');
-    });
-    document.getElementById('clearNotifsBtn').addEventListener('click', () => {
-      state.notifications = state.notifications.filter(n => n.actorId === activeUserId);
-      saveState(); renderNotifications();
-    });
+      document.getElementById('adminLockBtn')?.addEventListener('click', () => {
+        if (isAdminMode) {
+          isAdminMode = false;
+          syncAdminUI();
+          showToast('Sesión de administrador cerrada');
+          return;
+        }
+        adminErr?.classList.add('hidden');
+        if (adminInput) adminInput.value = '';
+        adminModal?.classList.remove('hidden');
+        adminInput?.focus();
+      });
 
-    document.getElementById('activityForm').addEventListener('submit', e => {
-      e.preventDefault();
-      const modality = document.getElementById('actModality').value;
-      const minutes = Number(document.getElementById('actMinutes').value || 0);
-      const date = document.getElementById('actDate').value || getTodayYYYYMMDD();
-      const note = document.getElementById('actNote').value.trim();
-      state.activities.unshift({ id: 'a' + Date.now(), userId: activeUserId, modality, minutes, date, note, createdAt: new Date().toISOString() });
-      saveState();
-      addNotification(activeUserId, `${getParticipantById(activeUserId).name} completó ${minutes} min de ${MODALITIES[modality].label}`);
-      document.getElementById('actNote').value = '';
-      renderAll();
-    });
+      document.getElementById('closeAdminModalBtn')?.addEventListener('click', () => adminModal?.classList.add('hidden'));
+      document.getElementById('cancelAdminModalBtn')?.addEventListener('click', () => adminModal?.classList.add('hidden'));
 
-    document.querySelectorAll('.rank-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        currentRankingMode = btn.dataset.rank;
-        document.querySelectorAll('.rank-btn').forEach(b => {
-          b.className = b.dataset.rank === currentRankingMode
-            ? 'rank-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-500 text-slate-950'
-            : 'rank-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 text-slate-300 border border-slate-800';
+      document.getElementById('adminPasswordForm')?.addEventListener('submit', e => {
+        e.preventDefault();
+        if (adminInput && adminInput.value === ADMIN_PASSCODE) {
+          isAdminMode = true;
+          currentTab = 'admin';
+          adminModal?.classList.add('hidden');
+          syncAdminUI();
+          document.querySelector('.tab-btn[data-tab="admin"]')?.click();
+          showToast('Modo administrador activado');
+        } else {
+          adminErr?.classList.remove('hidden');
+        }
+      });
+
+      const muscleInput = document.getElementById('profMuscleMass');
+      const muscleRange = document.getElementById('profMuscleRange');
+      const muscleUnit = document.getElementById('profMuscleUnit');
+      const musclePreview = document.getElementById('profMusclePreviewBadge');
+
+      const syncMusclePreview = val => {
+        if (!musclePreview) return;
+        musclePreview.textContent = getMuscleVisualMeta(val, muscleUnit ? muscleUnit.value : 'kg').label;
+      };
+      muscleRange?.addEventListener('input', () => {
+        if (muscleInput) muscleInput.value = Number(muscleRange.value).toFixed(1);
+        syncMusclePreview(muscleRange.value);
+      });
+      muscleInput?.addEventListener('input', () => {
+        if (muscleRange) muscleRange.value = Math.min(70, Math.max(15, Number(muscleInput.value) || 15));
+        syncMusclePreview(muscleInput.value);
+      });
+      muscleUnit?.addEventListener('change', () => {
+        syncMusclePreview(muscleInput ? muscleInput.value : 35);
+      });
+
+      const wInput = document.getElementById('profWeight');
+      const wRange = document.getElementById('profWeightRange');
+      const wPrev = document.getElementById('profWeightPreview');
+      wRange?.addEventListener('input', () => {
+        if (wInput) wInput.value = Number(wRange.value).toFixed(1);
+        if (wPrev) wPrev.textContent = `${Number(wRange.value).toFixed(1)} kg`;
+      });
+      wInput?.addEventListener('input', () => {
+        const val = Number(wInput.value) || 35;
+        if (wRange) wRange.value = Math.min(150, Math.max(35, val));
+        if (wPrev) wPrev.textContent = `${val.toFixed(1)} kg`;
+      });
+
+      const hInput = document.getElementById('profHeight');
+      const hRange = document.getElementById('profHeightRange');
+      const hPrev = document.getElementById('profHeightPreview');
+      hRange?.addEventListener('input', () => {
+        if (hInput) hInput.value = Math.round(Number(hRange.value));
+        if (hPrev) hPrev.textContent = `${Math.round(Number(hRange.value))} cm`;
+      });
+      hInput?.addEventListener('input', () => {
+        const val = Math.round(Number(hInput.value) || 140);
+        if (hRange) hRange.value = Math.min(215, Math.max(140, val));
+        if (hPrev) hPrev.textContent = `${val} cm`;
+      });
+
+      const profileForm = document.getElementById('profileForm');
+      if (profileForm) {
+        profileForm.addEventListener('submit', e => {
+          e.preventDefault();
+          const prof = getUserProfile(state.activeUserId);
+          prof.displayName = document.getElementById('profDisplayName').value.trim();
+          prof.email = document.getElementById('profEmail').value.trim();
+          prof.muscleMass = Math.max(10, Math.min(120, Number(document.getElementById('profMuscleMass').value) || 35));
+          prof.muscleUnit = document.getElementById('profMuscleUnit').value || 'kg';
+          prof.weight = Math.max(30, Math.min(200, Number(document.getElementById('profWeight').value) || 70));
+          prof.height = Math.max(120, Math.min(230, Number(document.getElementById('profHeight').value) || 175));
+          prof.favModality = document.getElementById('profFavModality').value;
+          prof.bio = document.getElementById('profBio').value.trim();
+          prof.notifsEnabled = document.getElementById('profNotifsEnabled').checked;
+          prof.shareEmailAdmin = document.getElementById('profShareEmailAdmin').checked;
+          saveState();
+          renderProgressTab();
+          renderAdminTab();
+          showToast('Perfil, masa muscular, peso y altura guardados');
         });
-        renderRankings();
-      });
-    });
-
-    document.getElementById('calPrevMonthBtn')?.addEventListener('click', () => {
-      calCurrentMonth--; if (calCurrentMonth < 0) { calCurrentMonth = 11; calCurrentYear--; } renderCalendar();
-    });
-    document.getElementById('calNextMonthBtn')?.addEventListener('click', () => {
-      calCurrentMonth++; if (calCurrentMonth > 11) { calCurrentMonth = 0; calCurrentYear++; } renderCalendar();
-    });
-    document.getElementById('calTodayBtn')?.addEventListener('click', () => {
-      const t = new Date(); calCurrentYear = t.getFullYear(); calCurrentMonth = t.getMonth(); calSelectedDate = getTodayYYYYMMDD(); renderCalendar();
-    });
-    document.getElementById('calUserFilter')?.addEventListener('change', renderCalendar);
-    document.getElementById('calCommentForm')?.addEventListener('submit', e => {
-      e.preventDefault();
-      const text = document.getElementById('calCommentText').value.trim();
-      const visibility = document.getElementById('calCommentVisibility').value;
-      if (!text) return;
-      state.calendarComments.push({ id: 'c' + Date.now(), userId: activeUserId, date: calSelectedDate, text, visibility });
-      saveState();
-      if (visibility === 'public') addNotification(activeUserId, `${getParticipantById(activeUserId).short} comentó en el ${calSelectedDate}: "${text}"`);
-      document.getElementById('calCommentText').value = '';
-      renderCalendar();
-    });
-
-    ['feedModFilter', 'feedUserFilter', 'feedSort'].forEach(id => document.getElementById(id).addEventListener('change', renderFeed));
-    document.getElementById('feedSearch').addEventListener('input', renderFeed);
-    document.getElementById('simulateOtherBtn').addEventListener('click', () => {
-      const others = PARTICIPANTS.filter(p => p.id !== activeUserId);
-      const actor = others[Math.floor(Math.random() * others.length)];
-      const mods = Object.keys(MODALITIES);
-      const modality = mods[Math.floor(Math.random() * mods.length)];
-      const minutes = 30 + Math.floor(Math.random() * 45);
-      state.activities.unshift({ id: 'a' + Date.now(), userId: actor.id, modality, minutes, date: getTodayYYYYMMDD(), note: 'Entrenamiento simulado del grupo', createdAt: new Date().toISOString() });
-      saveState();
-      addNotification(actor.id, `${actor.name} registró ${minutes} min de ${MODALITIES[modality].label}`);
-      renderAll();
-    });
-
-    document.querySelectorAll('.gender-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        state.avatars[activeUserId] = { ...getUserAvatar(activeUserId), gender: btn.dataset.gender };
-        saveState(); renderAvatarSection();
-      });
-    });
-    document.querySelectorAll('.wcat-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        currentWardrobeCat = btn.dataset.wcat;
-        document.querySelectorAll('.wcat-btn').forEach(b => {
-          b.className = b.dataset.wcat === currentWardrobeCat
-            ? 'wcat-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-500 text-slate-950'
-            : 'wcat-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300';
-        });
-        renderAvatarSection();
-      });
-    });
-
-    // Eventos del cargador de modelos 3D externos (.glb / .gltf)
-    document.getElementById('loadGlbUrlBtn')?.addEventListener('click', () => {
-      const url = document.getElementById('glbUrlInput').value.trim();
-      if (!url) return;
-      state.avatars[activeUserId] = { ...getUserAvatar(activeUserId), customGlbUrl: url };
-      saveState();
-      renderAvatarSection();
-    });
-    document.getElementById('loadSampleGlbBtn')?.addEventListener('click', () => {
-      document.getElementById('glbUrlInput').value = SAMPLE_GLB_URL;
-      state.avatars[activeUserId] = { ...getUserAvatar(activeUserId), customGlbUrl: SAMPLE_GLB_URL };
-      saveState();
-      renderAvatarSection();
-    });
-    document.getElementById('loadLocalGltfBtn')?.addEventListener('click', () => {
-      document.getElementById('glbUrlInput').value = LOCAL_GLTF_URL;
-      state.avatars[activeUserId] = { ...getUserAvatar(activeUserId), customGlbUrl: LOCAL_GLTF_URL };
-      saveState();
-      renderAvatarSection();
-    });
-    document.getElementById('glbFileInput')?.addEventListener('change', e => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      const objUrl = URL.createObjectURL(file);
-      state.avatars[activeUserId] = { ...getUserAvatar(activeUserId), customGlbUrl: objUrl };
-      renderAvatarSection();
-    });
-    document.getElementById('resetToChibiBtn')?.addEventListener('click', () => {
-      const current = getUserAvatar(activeUserId);
-      delete current.customGlbUrl;
-      state.avatars[activeUserId] = current;
-      saveState();
-      document.getElementById('glbUrlInput').value = '';
-      renderAvatarSection();
-    });
-
-    // Alternar entre el visor Three.js y el embed de Sketchfab
-    document.getElementById('toggleSketchfabBtn')?.addEventListener('click', () => {
-      const embed = document.getElementById('sketchfabEmbedContainer');
-      const hint = document.getElementById('avatarDragHint');
-      const btn = document.getElementById('toggleSketchfabBtn');
-      const isHidden = embed.classList.contains('hidden');
-      if (isHidden) {
-        embed.classList.remove('hidden');
-        hint?.classList.add('hidden');
-        btn.textContent = 'Ver Three.js';
-      } else {
-        embed.classList.add('hidden');
-        hint?.classList.remove('hidden');
-        btn.textContent = 'Ver Sketchfab';
-        avatarViewers.main?.resize();
       }
-    });
 
-    // Modal Login / Avatar
-    const openLogin = () => {
-      document.getElementById('loginModal').classList.remove('hidden');
-      document.getElementById('loginUserList').innerHTML = PARTICIPANTS.map(p => `
-        <button data-uid="${p.id}" class="login-pick w-full text-left px-3 py-2 rounded-xl border text-xs font-semibold transition ${p.id === activeUserId ? 'bg-emerald-500/20 border-emerald-400 text-emerald-300' : 'bg-slate-950 border-slate-800 text-slate-300 hover:border-slate-600'}">
-          ${escapeHtml(p.name)}
-        </button>`).join('');
-      document.querySelectorAll('.login-pick').forEach(btn => {
-        btn.addEventListener('click', () => { activeUserId = btn.dataset.uid; renderAll(); openLogin(); });
+      const otherBtn = document.getElementById('simulateOtherBtn');
+      if (otherBtn) otherBtn.classList.add('hidden');
+
+      window.addEventListener('storage', e => {
+        if (e.key === STORAGE_KEY) {
+          state = loadState();
+          renderAll();
+        }
       });
-      setTimeout(() => { avatarViewers.login?.resize(); avatarViewers.login?.update(getUserAvatar(activeUserId)); }, 50);
-    };
-    document.getElementById('openLoginModalBtn').addEventListener('click', openLogin);
-    document.getElementById('closeLoginModalBtn').addEventListener('click', () => document.getElementById('loginModal').classList.add('hidden'));
-    document.getElementById('enterAppFromLoginBtn').addEventListener('click', () => document.getElementById('loginModal').classList.add('hidden'));
+    }
 
-    window.onload = () => {
-      avatarViewers.main = initAvatarViewer('avatar3dCanvas');
-      avatarViewers.login = initAvatarViewer('loginAvatarCanvas');
+    window.onload = function () {
+      document.getElementById('actDate').value = isoToday(0);
+      populateSportSelect();
+      mainAvatarViewer = initAvatarViewer('avatar3dCanvas');
+      loginAvatarViewer = initAvatarViewer('loginAvatarCanvas');
+      rankingViewer = initRankingTowerViewer();
+      bindEvents();
       renderAll();
+
+      // Conectar con Firebase si hay configuración disponible
+      if (window.Reto365Cloud) {
+        window.Reto365Cloud.init(remoteData => {
+          if (!remoteData || typeof remoteData !== 'object') return;
+          state = {
+            ...createInitialState(),
+            ...state,
+            ...remoteData,
+            activeUserId: state.activeUserId
+          };
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { /* ignore */ }
+          renderAll();
+        });
+      }
+
+      // Abrir la pantalla de inicio de sesión automáticamente al cargar
+      const loginModal = document.getElementById('loginModal');
+      if (loginModal) {
+        loginModal.classList.remove('hidden');
+        if (loginAvatarViewer) loginAvatarViewer.resize();
+      }
     };
   </script>
 </body>
