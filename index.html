@@ -3,1231 +3,1404 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Reto 365 — Vista Previa Interior</title>
-  <!-- Tailwind CSS CDN -->
+  <title>Reto 365 - Vista Previa Interior</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Fuente Inter -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <!-- Lucide Icons CDN -->
-  <script src="https://unpkg.com/lucide@latest"></script>
-  <!-- Chart.js CDN -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'sans-serif'],
-          },
-        },
-      },
-    };
-  </script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
-    body {
-      font-family: 'Inter', sans-serif;
-    }
-    /* Scrollbar discreta para paneles internos */
-    ::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
-    }
-    ::-webkit-scrollbar-track {
-      background: rgba(15, 23, 42, 0.6);
-    }
-    ::-webkit-scrollbar-thumb {
-      background: rgba(51, 65, 85, 0.9);
-      border-radius: 9999px;
-    }
-    ::-webkit-scrollbar-thumb:hover {
-      background: rgba(52, 211, 153, 0.6);
-    }
+    body { font-family: 'Inter', sans-serif; }
+    canvas { display: block; outline: none; }
+    .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+    .scrollbar-thin::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
   </style>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+<body class="bg-slate-950 text-slate-100 min-h-screen antialiased">
 
-  <!-- Contenedor de Toasts emergentes -->
-  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+  <!-- TOASTS (solo para notificaciones de OTROS participantes) -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
 
-  <!-- CABECERA PRINCIPAL -->
-  <header class="sticky top-0 z-40 border-b border-slate-800/80 bg-slate-950/90 backdrop-blur-md">
-    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-      <div class="flex h-16 items-center justify-between gap-3">
-        <!-- Logo y Título -->
-        <div class="flex items-center gap-3">
-          <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-400 to-lime-400 text-slate-950 shadow-lg shadow-emerald-500/20">
-            <i data-lucide="flame" class="h-5 w-5"></i>
-          </div>
-          <div>
-            <div class="flex items-center gap-2">
-              <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white">Reto 365</h1>
-              <span class="hidden sm:inline-flex items-center rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
-                1 Año Deportivo
-              </span>
-            </div>
-            <p class="text-[11px] text-slate-400 hidden sm:block">Seguimiento diario • Fuerza, Cardio y Flexibilidad</p>
-          </div>
+  <!-- MODAL LOGIN / AVATAR -->
+  <div id="loginModal" class="fixed inset-0 z-40 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-800 rounded-3xl max-w-2xl w-full p-6 shadow-2xl grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div class="flex flex-col items-center">
+        <div class="w-full h-72 rounded-2xl bg-gradient-to-b from-slate-800 to-slate-950 border border-slate-800 overflow-hidden relative">
+          <canvas id="loginAvatarCanvas" class="w-full h-full"></canvas>
+          <span class="absolute bottom-2 left-2 right-2 text-center text-[11px] text-slate-400">Arrastra para girar 360°</span>
         </div>
-
-        <!-- Esquina superior derecha: Indicador Modo Vista Previa + Campana -->
-        <div class="flex items-center gap-2 sm:gap-3">
-          <div class="flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-900/90 px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-medium text-slate-300">
-            <span class="h-2 w-2 rounded-full bg-lime-400 animate-pulse"></span>
-            <span class="truncate">Modo Vista Previa (Sin usuario)</span>
+      </div>
+      <div class="flex flex-col justify-between gap-4">
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <h2 class="text-xl font-extrabold text-white">Acceso <span class="text-emerald-400">Reto 365</span></h2>
+            <button id="closeLoginModalBtn" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
           </div>
-
-          <!-- Botón y desplegable de notificaciones -->
-          <div class="relative" id="notifWrapper">
-            <button id="notifBellBtn" type="button" aria-label="Notificaciones" class="relative flex h-9 w-9 items-center justify-center rounded-xl border border-slate-800 bg-slate-900 text-slate-300 hover:border-emerald-500/40 hover:text-emerald-300 transition">
-              <i data-lucide="bell" class="h-4 w-4"></i>
-              <span id="notifBadge" class="absolute -top-1 -right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-slate-700 px-1 text-[10px] font-bold text-slate-200 ring-2 ring-slate-950">0</span>
-            </button>
-
-            <!-- Desplegable de avisos -->
-            <div id="notifDropdown" class="hidden absolute right-0 mt-2 w-80 max-w-[90vw] origin-top-right rounded-2xl border border-slate-800 bg-slate-900 shadow-2xl shadow-black/60 z-50 overflow-hidden">
-              <div class="flex items-center justify-between border-b border-slate-800 px-4 py-3">
-                <span class="text-xs font-bold text-white flex items-center gap-1.5">
-                  <i data-lucide="bell-ring" class="h-3.5 w-3.5 text-emerald-400"></i>
-                  Avisos del reto
-                </span>
-                <button id="markAllReadBtn" type="button" class="text-[11px] font-medium text-emerald-400 hover:text-emerald-300 transition">
-                  Marcar leídos
-                </button>
-              </div>
-              <div id="notifList" class="max-h-64 overflow-y-auto divide-y divide-slate-800/70">
-                <div class="px-4 py-6 text-center">
-                  <i data-lucide="inbox" class="h-6 w-6 text-slate-600 mx-auto mb-2"></i>
-                  <p class="text-xs text-slate-400">No hay avisos todavía</p>
-                </div>
-              </div>
-            </div>
-          </div>
+          <p class="text-xs text-slate-400 mb-4">Elige tu participante para entrar al reto y personalizar tu avatar 3D estilo chibi / cozy indie.</p>
+          <div id="loginUserList" class="space-y-2"></div>
         </div>
+        <button id="enterAppFromLoginBtn" class="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-lime-400 text-slate-950 font-bold text-sm hover:opacity-95 transition">
+          Entrar al Reto
+        </button>
       </div>
     </div>
+  </div>
+
+  <!-- CABECERA -->
+  <header class="sticky top-0 z-30 bg-slate-950/90 backdrop-blur border-b border-slate-800/80">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-400 to-lime-400 flex items-center justify-center text-slate-950 font-black text-lg shadow-lg shadow-emerald-500/20">
+          365
+        </div>
+        <div>
+          <h1 class="text-lg font-extrabold tracking-tight text-white leading-none">Reto 365</h1>
+          <p class="text-[11px] text-slate-400 mt-0.5">Modo vista previa interior · Guardado local</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <label class="text-xs text-slate-400 hidden sm:inline" for="activeUserSelect">Usuario:</label>
+        <select id="activeUserSelect" class="bg-slate-900 border border-slate-700 text-slate-100 text-xs font-medium rounded-xl px-3 py-2 focus:outline-none focus:border-emerald-400"></select>
+
+        <!-- CAMPANA NOTIFICACIONES -->
+        <div class="relative">
+          <button id="notifBtn" class="relative p-2 rounded-xl bg-slate-900 border border-slate-800 hover:border-emerald-500/50 transition" title="Notificaciones del grupo">
+            <span class="text-base leading-none">🔔</span>
+            <span id="notifBadge" class="hidden absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-emerald-400 text-slate-950 text-[10px] font-bold flex items-center justify-center">0</span>
+          </button>
+          <div id="notifDropdown" class="hidden absolute right-0 mt-2 w-80 max-w-[90vw] bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl p-3 z-50">
+            <div class="flex items-center justify-between mb-2 pb-2 border-b border-slate-800">
+              <span class="text-xs font-bold text-slate-200">Avisos del grupo (sin los tuyos)</span>
+              <button id="clearNotifsBtn" class="text-[11px] text-emerald-400 hover:underline">Limpiar</button>
+            </div>
+            <div id="notifList" class="space-y-2 max-h-64 overflow-y-auto scrollbar-thin text-xs text-slate-400"></div>
+          </div>
+        </div>
+
+        <button id="openLoginModalBtn" class="px-3 py-2 rounded-xl bg-slate-900 border border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/10 text-xs font-semibold transition">
+          Login / Avatar
+        </button>
+      </div>
+    </div>
+
+    <!-- NAVEGACIÓN -->
+    <nav class="max-w-7xl mx-auto px-4 flex gap-1 overflow-x-auto scrollbar-thin pb-2">
+      <button data-tab="progress" class="tab-btn px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition bg-emerald-500 text-slate-950">Mi Progreso</button>
+      <button data-tab="rankings" class="tab-btn px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition text-slate-400 hover:text-white hover:bg-slate-900">Rankings & Torres 3D</button>
+      <button data-tab="calendar" class="tab-btn px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition text-slate-400 hover:text-white hover:bg-slate-900">Calendario</button>
+      <button data-tab="feed" class="tab-btn px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition text-slate-400 hover:text-white hover:bg-slate-900">Actividad del Grupo</button>
+      <button data-tab="avatar" class="tab-btn px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition text-slate-400 hover:text-white hover:bg-slate-900">Avatar 3D</button>
+    </nav>
   </header>
 
-  <!-- CONTENIDO PRINCIPAL -->
-  <main class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+  <main class="max-w-7xl mx-auto px-4 py-6 space-y-6">
 
-    <!-- Navegación principal por pestañas -->
-    <nav class="flex flex-wrap items-center gap-2 border-b border-slate-800/80 pb-3" aria-label="Navegación principal">
-      <button type="button" data-tab="progress" class="tab-btn rounded-xl bg-emerald-500/15 border border-emerald-500/40 px-4 py-2 text-xs sm:text-sm font-semibold text-emerald-300 transition flex items-center gap-2">
-        <i data-lucide="flame" class="h-4 w-4"></i> Mi Progreso
-      </button>
-      <button type="button" data-tab="ranking" class="tab-btn rounded-xl bg-slate-900 border border-slate-800 px-4 py-2 text-xs sm:text-sm font-medium text-slate-400 hover:text-slate-200 hover:border-slate-700 transition flex items-center gap-2">
-        <i data-lucide="trophy" class="h-4 w-4"></i> Rankings
-      </button>
-      <button type="button" data-tab="calendar" class="tab-btn rounded-xl bg-slate-900 border border-slate-800 px-4 py-2 text-xs sm:text-sm font-medium text-slate-400 hover:text-slate-200 hover:border-slate-700 transition flex items-center gap-2">
-        <i data-lucide="calendar-days" class="h-4 w-4"></i> Calendario
-      </button>
-      <button type="button" data-tab="feed" class="tab-btn rounded-xl bg-slate-900 border border-slate-800 px-4 py-2 text-xs sm:text-sm font-medium text-slate-400 hover:text-slate-200 hover:border-slate-700 transition flex items-center gap-2">
-        <i data-lucide="zap" class="h-4 w-4"></i> Actividad del Grupo
-      </button>
-
-      <!-- Botón opcional para reiniciar la prueba vacía -->
-      <button id="resetDemoBtn" type="button" class="ml-auto rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-1.5 text-[11px] font-medium text-slate-400 hover:border-rose-500/40 hover:text-rose-300 transition flex items-center gap-1.5" title="Vaciar todos los datos de prueba">
-        <i data-lucide="rotate-ccw" class="h-3.5 w-3.5"></i>
-        <span class="hidden sm:inline">Reiniciar vista vacía</span>
-      </button>
-    </nav>
-
-    <!-- ==========================================
-         PESTAÑA 1: MI PROGRESO (Activa al cargar)
-         ========================================== -->
+    <!-- TAB: MI PROGRESO -->
     <section id="tab-progress" class="tab-panel space-y-6">
-      <!-- Tarjetas de KPIs -->
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <!-- Racha actual -->
-        <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-5 flex items-center justify-between">
-          <div>
-            <p class="text-xs font-medium text-slate-400">Racha actual</p>
-            <p class="mt-1 text-2xl font-extrabold text-white"><span id="kpiStreak">0</span> <span class="text-sm font-semibold text-slate-400">días</span></p>
-          </div>
-          <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400">
-            <i data-lucide="flame" class="h-5 w-5"></i>
-          </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+          <p class="text-xs text-slate-400">Racha general</p>
+          <p id="kpiGeneralStreak" class="text-3xl font-extrabold text-emerald-400 mt-1">0 días</p>
+          <p id="kpiBestStreak" class="text-[11px] text-slate-500 mt-1">Mejor: 0 días</p>
         </div>
-
-        <!-- Días activos -->
-        <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-5 flex items-center justify-between">
-          <div>
-            <p class="text-xs font-medium text-slate-400">Días activos</p>
-            <p class="mt-1 text-2xl font-extrabold text-white"><span id="kpiActiveDays">0</span> <span class="text-sm font-semibold text-slate-500">/ 365</span></p>
-          </div>
-          <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400">
-            <i data-lucide="calendar-check" class="h-5 w-5"></i>
-          </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+          <p class="text-xs text-slate-400">Días activos</p>
+          <p id="kpiActiveDays" class="text-3xl font-extrabold text-lime-400 mt-1">0</p>
+          <p class="text-[11px] text-slate-500 mt-1">Meta anual: 365 días</p>
         </div>
-
-        <!-- Minutos totales -->
-        <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-5 flex items-center justify-between">
-          <div>
-            <p class="text-xs font-medium text-slate-400">Minutos totales</p>
-            <p class="mt-1 text-2xl font-extrabold text-white"><span id="kpiTotalMinutes">0</span> <span class="text-sm font-semibold text-slate-400">min</span></p>
-          </div>
-          <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-lime-500/10 border border-lime-500/20 text-lime-400">
-            <i data-lucide="timer" class="h-5 w-5"></i>
-          </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+          <p class="text-xs text-slate-400">Minutos totales</p>
+          <p id="kpiTotalMinutes" class="text-3xl font-extrabold text-white mt-1">0</p>
+          <p id="kpiTotalSessions" class="text-[11px] text-slate-500 mt-1">0 sesiones</p>
         </div>
-
-        <!-- Barra de progreso anual -->
-        <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-5 flex flex-col justify-between">
-          <div class="flex items-center justify-between">
-            <p class="text-xs font-medium text-slate-400">Progreso anual</p>
-            <span id="kpiProgressPct" class="text-sm font-extrabold text-emerald-400">0%</span>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+          <p class="text-xs text-slate-400">Progreso anual</p>
+          <p id="kpiProgressPct" class="text-3xl font-extrabold text-white mt-1">0%</p>
+          <div class="w-full h-2 bg-slate-800 rounded-full mt-2 overflow-hidden">
+            <div id="kpiProgressBar" class="h-full bg-gradient-to-r from-emerald-400 to-lime-400 rounded-full" style="width:0%"></div>
           </div>
-          <div class="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-slate-800">
-            <div id="kpiProgressBar" class="h-full rounded-full bg-gradient-to-r from-emerald-400 to-lime-400 transition-all duration-500" style="width: 0%"></div>
-          </div>
-          <p class="mt-2 text-[11px] text-slate-500">Objetivo: 365 días completados</p>
         </div>
       </div>
 
-      <!-- Formulario de registro + Mapa de 28 días -->
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <!-- Formulario rápido -->
-        <div class="lg:col-span-5 rounded-2xl border border-slate-800 bg-slate-900/80 p-5 sm:p-6">
-          <div class="mb-4">
-            <h2 class="text-base font-bold text-white flex items-center gap-2">
-              <i data-lucide="plus-circle" class="h-4 w-4 text-emerald-400"></i>
-              Registrar actividad
-            </h2>
-            <p class="text-xs text-slate-400 mt-0.5">Prueba a añadir un entrenamiento para ver cómo cobran vida las estadísticas.</p>
-          </div>
-
-          <form id="workoutForm" class="space-y-4">
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label for="wDate" class="block text-[11px] font-semibold text-slate-300 mb-1">Fecha</label>
-                <input type="date" id="wDate" required class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20" />
-              </div>
-              <div>
-                <label for="wModality" class="block text-[11px] font-semibold text-slate-300 mb-1">Modalidad</label>
-                <select id="wModality" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20">
-                  <option value="Fuerza">Fuerza</option>
-                  <option value="Resistencia / Cardio">Resistencia / Cardio</option>
-                  <option value="Flexibilidad">Flexibilidad</option>
-                </select>
-              </div>
-            </div>
-
-            <div>
-              <label for="wSport" class="block text-[11px] font-semibold text-slate-300 mb-1">Tipo de deporte</label>
-              <select id="wSport" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"></select>
-            </div>
-
-            <div>
-              <div class="flex items-center justify-between mb-1">
-                <label for="wMinutes" class="block text-[11px] font-semibold text-slate-300">Duración (minutos)</label>
-                <div class="flex items-center gap-1">
-                  <button type="button" data-add-min="15" class="quick-min-btn rounded-lg border border-slate-700 bg-slate-800 px-2 py-0.5 text-[10px] font-semibold text-slate-200 hover:border-emerald-500/50 hover:text-emerald-300 transition">+15</button>
-                  <button type="button" data-add-min="30" class="quick-min-btn rounded-lg border border-slate-700 bg-slate-800 px-2 py-0.5 text-[10px] font-semibold text-slate-200 hover:border-emerald-500/50 hover:text-emerald-300 transition">+30</button>
-                  <button type="button" data-add-min="45" class="quick-min-btn rounded-lg border border-slate-700 bg-slate-800 px-2 py-0.5 text-[10px] font-semibold text-slate-200 hover:border-emerald-500/50 hover:text-emerald-300 transition">+45</button>
-                  <button type="button" data-add-min="60" class="quick-min-btn rounded-lg border border-slate-700 bg-slate-800 px-2 py-0.5 text-[10px] font-semibold text-slate-200 hover:border-emerald-500/50 hover:text-emerald-300 transition">+60</button>
-                </div>
-              </div>
-              <input type="number" id="wMinutes" min="1" max="600" placeholder="Ej: 45" required class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20" />
-            </div>
-
-            <div>
-              <label for="wNote" class="block text-[11px] font-semibold text-slate-300 mb-1">Nota opcional</label>
-              <textarea id="wNote" rows="2" maxlength="240" placeholder="¿Cómo te has sentido? Ejercicios clave, ritmo..." class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 resize-none"></textarea>
-            </div>
-
-            <button type="submit" class="w-full rounded-xl bg-gradient-to-r from-emerald-500 to-lime-400 px-4 py-2.5 text-xs font-bold text-slate-950 shadow-lg shadow-emerald-500/20 hover:brightness-110 transition flex items-center justify-center gap-2">
-              <i data-lucide="check" class="h-4 w-4"></i>
-              Guardar entrenamiento
-            </button>
-          </form>
-        </div>
-
-        <!-- Columna derecha: Mapa 28 días + Lista reciente -->
-        <div class="lg:col-span-7 space-y-6">
-          <!-- Mapa visual de los últimos 28 días -->
-          <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-5 sm:p-6">
-            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
-              <div>
-                <h2 class="text-base font-bold text-white flex items-center gap-2">
-                  <i data-lucide="layout-grid" class="h-4 w-4 text-lime-400"></i>
-                  Últimos 28 días
-                </h2>
-                <p class="text-xs text-slate-400 mt-0.5">Mapa de constancia diaria en tu reto.</p>
-              </div>
-              <div class="flex items-center gap-3 text-[11px] text-slate-400">
-                <span class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-sm bg-slate-800 border border-slate-700"></span> Sin registro</span>
-                <span class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-sm bg-emerald-400"></span> Activo</span>
-              </div>
-            </div>
-            <div id="heatmapGrid" class="grid grid-cols-7 gap-2">
-              <!-- Se genera por JS -->
-            </div>
-          </div>
-
-          <!-- Lista de entrenamientos recientes -->
-          <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-5 sm:p-6">
-            <h2 class="text-base font-bold text-white flex items-center gap-2 mb-4">
-              <i data-lucide="list" class="h-4 w-4 text-emerald-400"></i>
-              Mis entrenamientos recientes
-            </h2>
-            <div id="recentWorkoutsList" class="space-y-2.5">
-              <!-- Estado vacío inicial -->
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ==========================================
-         PESTAÑA 2: RANKINGS
-         ========================================== -->
-    <section id="tab-ranking" class="tab-panel hidden space-y-6">
-      <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-5 sm:p-6 space-y-5">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
-            <h2 class="text-lg font-bold text-white flex items-center gap-2">
-              <i data-lucide="trophy" class="h-5 w-5 text-lime-400"></i>
-              Clasificación del Reto
-            </h2>
-            <p class="text-xs text-slate-400 mt-0.5">Alterna entre el ranking general y las 3 modalidades deportivas.</p>
-          </div>
-          <!-- Sub-pestañas de rankings -->
-          <div class="flex flex-wrap items-center gap-1.5 bg-slate-950/70 p-1 rounded-xl border border-slate-800">
-            <button type="button" data-rank="ALL" class="rank-tab-btn rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-3 py-1.5 text-xs font-semibold transition">General (Total)</button>
-            <button type="button" data-rank="Fuerza" class="rank-tab-btn rounded-lg text-slate-400 border border-transparent hover:text-slate-200 px-3 py-1.5 text-xs font-medium transition">Fuerza</button>
-            <button type="button" data-rank="Resistencia / Cardio" class="rank-tab-btn rounded-lg text-slate-400 border border-transparent hover:text-slate-200 px-3 py-1.5 text-xs font-medium transition">Resistencia / Cardio</button>
-            <button type="button" data-rank="Flexibilidad" class="rank-tab-btn rounded-lg text-slate-400 border border-transparent hover:text-slate-200 px-3 py-1.5 text-xs font-medium transition">Flexibilidad</button>
-          </div>
-        </div>
-
-        <!-- Tabla clasificatoria -->
-        <div class="overflow-x-auto rounded-xl border border-slate-800 bg-slate-950/50">
-          <table class="w-full text-left text-xs">
-            <thead class="border-b border-slate-800 bg-slate-900/90 text-[11px] uppercase tracking-wider text-slate-400">
-              <tr>
-                <th class="px-4 py-3 font-semibold w-14">Pos.</th>
-                <th class="px-4 py-3 font-semibold">Participante</th>
-                <th class="px-4 py-3 font-semibold text-right">Días activos</th>
-                <th class="px-4 py-3 font-semibold text-right">Sesiones</th>
-                <th class="px-4 py-3 font-semibold text-right">Minutos totales</th>
-              </tr>
-            </thead>
-            <tbody id="rankingTableBody" class="divide-y divide-slate-800/70">
-              <!-- Se genera por JS -->
-            </tbody>
-          </table>
-        </div>
+      <!-- RACHAS INDEPENDIENTES POR MODALIDAD -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+        <h2 class="text-sm font-bold text-white mb-3">Rachas independientes por modalidad</h2>
+        <div id="modalityStreaksGrid" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
       </div>
 
-      <!-- Gráfico apilado Chart.js -->
-      <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-5 sm:p-6">
-        <div class="mb-4">
-          <h3 class="text-base font-bold text-white flex items-center gap-2">
-            <i data-lucide="bar-chart-3" class="h-4 w-4 text-emerald-400"></i>
-            Minutos por modalidad
-          </h3>
-          <p class="text-xs text-slate-400 mt-0.5">Comparativa acumulada de Fuerza, Resistencia / Cardio y Flexibilidad.</p>
-        </div>
-        <div class="relative h-64 sm:h-72 w-full">
-          <canvas id="minutesChart"></canvas>
-        </div>
-      </div>
-    </section>
-
-    <!-- ==========================================
-         PESTAÑA 3: CALENDARIO Y COMENTARIOS
-         ========================================== -->
-    <section id="tab-calendar" class="tab-panel hidden space-y-6">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <!-- Calendario mensual -->
-        <div class="lg:col-span-7 xl:col-span-8 rounded-2xl border border-slate-800 bg-slate-900/80 p-5 sm:p-6">
-          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-5">
+      <!-- REGISTRAR ACTIVIDAD + MAPA 28 DIAS -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <form id="activityForm" class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+          <h2 class="text-sm font-bold text-white">Registrar entrenamiento</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <h2 class="text-lg font-bold text-white flex items-center gap-2">
-                <i data-lucide="calendar-days" class="h-5 w-5 text-emerald-400"></i>
-                Calendario de entrenamientos
-              </h2>
-              <p class="text-xs text-slate-400 mt-0.5">Haz clic en cualquier día para revisar actividades y añadir comentarios.</p>
-            </div>
-            <div class="flex items-center gap-2">
-              <label for="calendarUserSelect" class="text-xs font-medium text-slate-400 shrink-0">Ver:</label>
-              <select id="calendarUserSelect" class="rounded-xl border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs font-semibold text-slate-200 focus:border-emerald-500 focus:outline-none">
-                <option value="demo-user">Participante de prueba (Tú)</option>
+              <label class="block text-[11px] text-slate-400 mb-1">Modalidad</label>
+              <select id="actModality" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+                <option value="fuerza">Fuerza</option>
+                <option value="cardio">Resistencia / Cardio</option>
+                <option value="flex">Flexibilidad</option>
               </select>
             </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Duración (min)</label>
+              <input id="actMinutes" type="number" min="5" max="300" value="45" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" required />
+            </div>
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Fecha</label>
+            <input id="actDate" type="date" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" required />
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Nota breve</label>
+            <input id="actNote" type="text" placeholder="Ej: Pierna pesada o carrera suave..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+          </div>
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-lime-400 text-slate-950 font-bold text-xs hover:opacity-95 transition">
+            Guardar entrenamiento
+          </button>
+        </form>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between">
+          <div>
+            <h2 class="text-sm font-bold text-white mb-1">Últimos 28 días</h2>
+            <p class="text-[11px] text-slate-400 mb-4">Tu constancia visual del último mes</p>
+            <div id="heatmapGrid" class="grid grid-cols-7 gap-2"></div>
+          </div>
+          <div class="flex items-center gap-4 text-[11px] text-slate-400 mt-4">
+            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-slate-800"></span>Descanso</span>
+            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-emerald-500"></span>Activo</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB: RANKINGS & TORRES 3D -->
+    <section id="tab-rankings" class="tab-panel hidden space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex gap-2 flex-wrap">
+          <button data-rank="general" class="rank-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-500 text-slate-950">General</button>
+          <button data-rank="fuerza" class="rank-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 text-slate-300 border border-slate-800">Fuerza</button>
+          <button data-rank="cardio" class="rank-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 text-slate-300 border border-slate-800">Resistencia / Cardio</button>
+          <button data-rank="flex" class="rank-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 text-slate-300 border border-slate-800">Flexibilidad</button>
+        </div>
+        <span class="text-xs text-slate-400">Arrastra el podio 3D para girar la cámara</span>
+      </div>
+
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+        <div class="h-80 w-full relative bg-gradient-to-b from-slate-900 to-slate-950">
+          <canvas id="rankingTowerCanvas" class="w-full h-full"></canvas>
+        </div>
+      </div>
+
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+        <h2 class="text-sm font-bold text-white mb-4">Clasificación</h2>
+        <div id="rankingList" class="space-y-2"></div>
+      </div>
+    </section>
+
+    <!-- TAB: CALENDARIO -->
+    <section id="tab-calendar" class="tab-panel hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+              <button id="calPrevMonthBtn" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold">←</button>
+              <h2 id="calMonthTitle" class="text-sm font-bold text-white min-w-[140px] text-center"></h2>
+              <button id="calNextMonthBtn" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold">→</button>
+              <button id="calTodayBtn" class="px-3 py-1.5 rounded-xl bg-emerald-500/20 text-emerald-300 text-xs font-semibold">Hoy</button>
+            </div>
+            <select id="calUserFilter" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white"></select>
+          </div>
+          <div class="grid grid-cols-7 text-center text-[11px] font-semibold text-slate-500">
+            <div>Lun</div><div>Mar</div><div>Mié</div><div>Jue</div><div>Vie</div><div>Sáb</div><div>Dom</div>
+          </div>
+          <div id="calGrid" class="grid grid-cols-7 gap-2"></div>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between gap-4">
+          <div class="space-y-3">
+            <h3 id="calSelectedTitle" class="text-sm font-bold text-white">Selecciona un día</h3>
+            <div id="calDayActivities" class="space-y-2 text-xs"></div>
+            <hr class="border-slate-800" />
+            <h4 class="text-xs font-semibold text-slate-300">Comentarios</h4>
+            <div id="calDayComments" class="space-y-2 max-h-56 overflow-y-auto scrollbar-thin text-xs"></div>
           </div>
 
-          <!-- Controles de navegación de mes -->
-          <div class="flex items-center justify-between gap-3 mb-4 rounded-xl border border-slate-800 bg-slate-950/70 px-3 py-2">
-            <button id="calPrevMonthBtn" type="button" class="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-800 bg-slate-900 text-slate-300 hover:border-emerald-500/40 hover:text-emerald-300 transition" title="Mes anterior">
-              <i data-lucide="chevron-left" class="h-4 w-4"></i>
-            </button>
-            <div class="flex items-center gap-3">
-              <h3 id="calMonthTitle" class="text-sm sm:text-base font-bold text-white capitalize"></h3>
-              <button id="calTodayBtn" type="button" class="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-300 hover:bg-emerald-500/20 transition">
-                Hoy
+          <form id="calCommentForm" class="space-y-2">
+            <textarea id="calCommentText" rows="2" placeholder="Escribe un comentario..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" required></textarea>
+            <div class="flex items-center justify-between gap-2">
+              <select id="calCommentVisibility" class="bg-slate-950 border border-slate-700 rounded-xl px-2 py-1.5 text-xs text-white">
+                <option value="private">Solo para mí</option>
+                <option value="public">Para el grupo</option>
+              </select>
+              <button type="submit" class="px-4 py-1.5 rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs">Añadir</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB: ACTIVIDAD DEL GRUPO -->
+    <section id="tab-feed" class="tab-panel hidden space-y-6">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-wrap items-center gap-3 justify-between">
+        <div class="flex flex-wrap gap-2 items-center">
+          <select id="feedModFilter" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white">
+            <option value="all">Todas las modalidades</option>
+            <option value="fuerza">Fuerza</option>
+            <option value="cardio">Resistencia / Cardio</option>
+            <option value="flex">Flexibilidad</option>
+          </select>
+          <select id="feedUserFilter" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white"></select>
+          <input id="feedSearch" type="text" placeholder="Buscar nota..." class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white w-44" />
+          <select id="feedSort" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white">
+            <option value="recent">Más recientes</option>
+            <option value="duration">Mayor duración</option>
+          </select>
+        </div>
+        <button id="simulateOtherBtn" class="px-3 py-1.5 rounded-xl bg-lime-400/20 border border-lime-400/40 text-lime-300 hover:bg-lime-400/30 text-xs font-semibold transition">
+          + Simular actividad de otro
+        </button>
+      </div>
+      <div id="feedList" class="space-y-3"></div>
+    </section>
+
+    <!-- TAB: AVATAR 3D -->
+    <section id="tab-avatar" class="tab-panel hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-5 bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col gap-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-white">Tu Avatar 3D <span class="text-emerald-400 font-normal">(Chibi / Cozy)</span></h2>
+            <div class="flex items-center gap-2">
+              <button id="toggleSketchfabBtn" type="button" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-slate-200 hover:border-emerald-400 transition">Ver Sketchfab</button>
+              <span id="avatarUnlockedBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300"></span>
+            </div>
+          </div>
+          <div class="w-full h-96 rounded-2xl bg-gradient-to-b from-slate-800/70 to-slate-950 border border-slate-800 overflow-hidden relative">
+            <canvas id="avatar3dCanvas" class="w-full h-full"></canvas>
+            <div id="sketchfabEmbedContainer" class="hidden absolute inset-0 bg-slate-950 flex flex-col">
+              <iframe title="Ready Player Me Harry Potter" class="w-full flex-1 border-0" allowfullscreen mozallowfullscreen="true" webkitallowfullscreen="true" allow="autoplay; fullscreen; xr-spatial-tracking" xr-spatial-tracking execution-while-out-of-viewport execution-while-not-rendered web-share src="https://sketchfab.com/models/04818b45a02c4420ac5c178e4bc0f298/embed?ui_watermark_link=0&ui_watermark=0&ui_theme=dark"></iframe>
+              <p class="text-[10px] text-center text-slate-400 py-1.5 bg-slate-900 border-t border-slate-800">
+                <a href="https://sketchfab.com/3d-models/ready-player-me-harry-potter-04818b45a02c4420ac5c178e4bc0f298" target="_blank" rel="nofollow" class="font-semibold text-emerald-400 hover:underline">Ready Player Me Harry Potter</a> by <a href="https://sketchfab.com/readyplayerme" target="_blank" rel="nofollow" class="font-semibold text-emerald-400 hover:underline">Ready Player Me</a> on <a href="https://sketchfab.com" target="_blank" rel="nofollow" class="text-slate-300 hover:underline">Sketchfab</a>
+              </p>
+            </div>
+            <span id="avatarDragHint" class="absolute bottom-2 inset-x-0 text-center text-[11px] text-slate-400 pointer-events-none">Arrastra para rotar 360°</span>
+            <span id="glbStatusBadge" class="hidden absolute top-2 left-2 px-2.5 py-1 rounded-full bg-slate-950/80 border border-emerald-500/40 text-[10px] font-semibold text-emerald-300"></span>
+          </div>
+
+          <!-- CARGADOR DE MODELOS 3D REALES (.glb / .gltf) -->
+          <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-bold text-slate-200">Modelo 3D externo (.glb / .gltf)</span>
+              <button id="resetToChibiBtn" type="button" class="text-[10px] text-slate-400 hover:text-emerald-400 font-semibold">Restaurar Chibi</button>
+            </div>
+            <div class="flex gap-2">
+              <input id="glbUrlInput" type="url" placeholder="https://.../avatar.glb" class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1.5 text-[11px] text-white focus:outline-none focus:border-emerald-400" />
+              <button id="loadGlbUrlBtn" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-500 text-slate-950 text-[11px] font-bold hover:opacity-90">Cargar</button>
+            </div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <label class="cursor-pointer px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-700 hover:border-emerald-400 text-[11px] font-semibold text-slate-200">
+                Subir .glb local
+                <input id="glbFileInput" type="file" accept=".glb,.gltf" class="hidden" />
+              </label>
+              <button id="loadLocalGltfBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-sky-500/20 border border-sky-500/40 text-sky-300 hover:bg-sky-500/30 text-[11px] font-semibold">
+                Cargar mi scene.gltf
+              </button>
+              <button id="loadSampleGlbBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-lime-400/20 border border-lime-400/40 text-lime-300 hover:bg-lime-400/30 text-[11px] font-semibold">
+                Probar modelo de ejemplo
               </button>
             </div>
-            <button id="calNextMonthBtn" type="button" class="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-800 bg-slate-900 text-slate-300 hover:border-emerald-500/40 hover:text-emerald-300 transition" title="Mes siguiente">
-              <i data-lucide="chevron-right" class="h-4 w-4"></i>
-            </button>
+            <p class="text-[10px] text-slate-500 leading-relaxed">
+              Para usar <strong>scene.gltf</strong> en GitHub Pages, sube la carpeta <code class="text-slate-300">modelos/avatar/</code> (con <code class="text-slate-300">scene.gltf</code>, <code class="text-slate-300">scene.bin</code> y <code class="text-slate-300">textures/</code>) junto a <code class="text-slate-300">index.html</code>.
+            </p>
+          </div>
           </div>
 
-          <!-- Cabecera días -->
-          <div class="grid grid-cols-7 gap-1.5 mb-2 text-center text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-            <div>Lun</div>
-            <div>Mar</div>
-            <div>Mié</div>
-            <div>Jue</div>
-            <div>Vie</div>
-            <div>Sáb</div>
-            <div>Dom</div>
+          <div class="grid grid-cols-2 gap-2">
+            <button data-gender="male" class="gender-btn py-2 rounded-xl text-xs font-bold border transition">Hombre</button>
+            <button data-gender="female" class="gender-btn py-2 rounded-xl text-xs font-bold border transition">Mujer</button>
           </div>
-
-          <!-- Cuadrícula de días -->
-          <div id="calendarGrid" class="grid grid-cols-7 gap-1.5 sm:gap-2"></div>
-
-          <!-- Leyenda -->
-          <div class="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-slate-800/80 pt-4 text-[11px] text-slate-400">
-            <span class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-amber-400"></span> Fuerza</span>
-            <span class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-emerald-400"></span> Resistencia / Cardio</span>
-            <span class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-purple-400"></span> Flexibilidad</span>
-            <span class="flex items-center gap-1.5"><i data-lucide="message-square" class="h-3 w-3 text-lime-400"></i> Comentarios</span>
+          <div>
+            <p class="text-[11px] text-slate-400 mb-1.5">Tono de piel</p>
+            <div id="avatarSkinPicker" class="flex gap-2 flex-wrap"></div>
+          </div>
+          <div>
+            <p class="text-[11px] text-slate-400 mb-1.5">Color de pelo</p>
+            <div id="avatarHairPicker" class="flex gap-2 flex-wrap"></div>
           </div>
         </div>
 
-        <!-- Panel lateral/inferior de detalle y comentarios -->
-        <div class="lg:col-span-5 xl:col-span-4 rounded-2xl border border-slate-800 bg-slate-900/80 p-5 sm:p-6 space-y-5">
-          <div class="border-b border-slate-800 pb-3">
-            <p class="text-[11px] font-semibold uppercase tracking-wider text-emerald-400">Detalle del día</p>
-            <h3 id="calSelectedDateTitle" class="text-base sm:text-lg font-bold text-white mt-0.5">—</h3>
-            <p class="text-xs text-slate-400 mt-0.5">Participante de prueba (Tú)</p>
+        <div class="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col gap-4">
+          <div class="flex flex-wrap gap-2">
+            <button data-wcat="top" class="wcat-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-500 text-slate-950">Camisetas / Anime</button>
+            <button data-wcat="bottom" class="wcat-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300">Pantalones</button>
+            <button data-wcat="shoes" class="wcat-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300">Zapatillas</button>
+            <button data-wcat="accessory" class="wcat-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300">Accesorios</button>
           </div>
-
-          <!-- Actividades del día -->
-          <div>
-            <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2.5 flex items-center gap-1.5">
-              <i data-lucide="dumbbell" class="h-3.5 w-3.5 text-emerald-400"></i>
-              Actividades del día
-            </h4>
-            <div id="calDayWorkoutsList" class="space-y-2"></div>
-          </div>
-
-          <!-- Formulario de comentario -->
-          <form id="calCommentForm" class="space-y-3 border-t border-slate-800 pt-4">
-            <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-              <i data-lucide="square-pen" class="h-3.5 w-3.5 text-lime-400"></i>
-              Añadir comentario
-            </h4>
-            <div>
-              <label for="calCommentVisibility" class="block text-[11px] font-medium text-slate-400 mb-1">Visibilidad</label>
-              <select id="calCommentVisibility" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20">
-                <option value="private">🔒 Solo para mí</option>
-                <option value="public">🌍 Para el resto del grupo</option>
-              </select>
-            </div>
-            <div>
-              <textarea id="calCommentText" rows="3" maxlength="400" placeholder="Escribe un comentario sobre este día..." required class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-xs text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 resize-none"></textarea>
-            </div>
-            <button type="submit" class="w-full rounded-xl bg-gradient-to-r from-emerald-500 to-lime-400 px-4 py-2.5 text-xs font-bold text-slate-950 shadow-lg shadow-emerald-500/20 hover:brightness-110 transition">
-              Guardar comentario
-            </button>
-          </form>
-
-          <!-- Lista de comentarios -->
-          <div class="border-t border-slate-800 pt-4">
-            <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2.5 flex items-center gap-1.5">
-              <i data-lucide="messages-square" class="h-3.5 w-3.5 text-lime-400"></i>
-              Comentarios (<span id="calDayCommentsCount">0</span>)
-            </h4>
-            <div id="calDayCommentsList" class="space-y-2.5 max-h-64 overflow-y-auto pr-1"></div>
-          </div>
+          <div id="wardrobeGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[460px] overflow-y-auto scrollbar-thin pr-1"></div>
         </div>
       </div>
     </section>
-
-    <!-- ==========================================
-         PESTAÑA 4: ACTIVIDAD DEL GRUPO
-         ========================================== -->
-    <section id="tab-feed" class="tab-panel hidden space-y-6">
-      <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-5 sm:p-6 space-y-5">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
-            <h2 class="text-lg font-bold text-white flex items-center gap-2">
-              <i data-lucide="zap" class="h-5 w-5 text-emerald-400"></i>
-              Actividad del Grupo
-            </h2>
-            <p class="text-xs text-slate-400 mt-0.5">Feed en tiempo real de las sesiones y avisos compartidos.</p>
-          </div>
-          <!-- Filtro por modalidad -->
-          <div class="flex flex-wrap items-center gap-1.5">
-            <button type="button" data-feed-filter="ALL" class="feed-filter-btn rounded-xl bg-emerald-500/20 border border-emerald-500/30 px-3 py-1.5 text-xs font-semibold text-emerald-300 transition">Todas</button>
-            <button type="button" data-feed-filter="Fuerza" class="feed-filter-btn rounded-xl bg-slate-950 border border-slate-800 px-3 py-1.5 text-xs font-medium text-slate-400 hover:text-slate-200 transition">Fuerza</button>
-            <button type="button" data-feed-filter="Resistencia / Cardio" class="feed-filter-btn rounded-xl bg-slate-950 border border-slate-800 px-3 py-1.5 text-xs font-medium text-slate-400 hover:text-slate-200 transition">Resistencia / Cardio</button>
-            <button type="button" data-feed-filter="Flexibilidad" class="feed-filter-btn rounded-xl bg-slate-950 border border-slate-800 px-3 py-1.5 text-xs font-medium text-slate-400 hover:text-slate-200 transition">Flexibilidad</button>
-          </div>
-        </div>
-
-        <div id="groupFeedList" class="space-y-3">
-          <!-- Estado vacío inicial -->
-        </div>
-      </div>
-    </section>
-
   </main>
 
   <script>
     // =========================================================================
-    // CONSTANTES Y CONFIGURACIÓN
+    // 1. CONFIGURACIÓN Y ESTADO
     // =========================================================================
-    const STORAGE_KEY = 'reto365_preview_empty_v1';
-
+    const STORAGE_KEY = 'reto365_preview_v5';
     const MODALITIES = {
-      'Fuerza': {
-        sports: ['Gimnasio / Pesas', 'Calistenia', 'CrossFit', 'Entrenamiento funcional', 'Otro'],
-        dotClass: 'bg-amber-400',
-        badgeClass: 'border-amber-500/30 bg-amber-500/10 text-amber-300',
-        chartColor: '#fbbf24'
-      },
-      'Resistencia / Cardio': {
-        sports: ['Running', 'Ciclismo', 'Natación', 'HIIT', 'Caminata rápida', 'Otro'],
-        dotClass: 'bg-emerald-400',
-        badgeClass: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300',
-        chartColor: '#34d399'
-      },
-      'Flexibilidad': {
-        sports: ['Yoga', 'Pilates', 'Estiramientos', 'Movilidad articular', 'Otro'],
-        dotClass: 'bg-purple-400',
-        badgeClass: 'border-purple-500/30 bg-purple-500/10 text-purple-300',
-        chartColor: '#c084fc'
-      }
+      fuerza: { label: 'Fuerza', color: '#f59e0b', badge: 'bg-amber-500/20 text-amber-300 border-amber-500/30' },
+      cardio: { label: 'Resistencia / Cardio', color: '#38bdf8', badge: 'bg-sky-500/20 text-sky-300 border-sky-500/30' },
+      flex:   { label: 'Flexibilidad', color: '#a855f7', badge: 'bg-purple-500/20 text-purple-300 border-purple-500/30' }
     };
+    const PARTICIPANTS = [
+      { id: 'u1', name: 'Tú (Invitado)', short: 'Tú' },
+      { id: 'u2', name: 'Alex', short: 'Alex' },
+      { id: 'u3', name: 'Lucía', short: 'Lucía' },
+      { id: 'u4', name: 'Marc', short: 'Marc' },
+      { id: 'u5', name: 'Elena', short: 'Elena' }
+    ];
+    const REACTION_EMOJIS = ['🔥', '💪', '👏'];
+    const AVATAR_SKIN_TONES = ['#f9d7c3', '#e8be9e', '#d2a17c', '#a9714d', '#6e4327'];
+    const AVATAR_HAIR_COLORS = ['#1e293b', '#5c3a21', '#b45309', '#facc15', '#dc2626', '#6366f1', '#a2678a'];
 
-    const DEMO_USER_NAME = 'Participante de prueba (Tú)';
+    const AVATAR_ITEMS = [
+      { id: 'top-basic', category: 'top', name: 'Camiseta Básica', style: 'basic', color: '#10b981', accent: '#a3e635', requirement: 'Inicial', check: () => ({ unlocked: true, current: 1, target: 1 }) },
+      { id: 'top-mech', category: 'top', name: 'Tirantes Mecánico', style: 'mech', color: '#52525b', accent: '#e2e8f0', requirement: 'Inicial (Preset)', check: () => ({ unlocked: true, current: 1, target: 1 }) },
+      { id: 'top-raglan', category: 'top', name: 'Raglan Deportiva', style: 'raglan', color: '#0f172a', accent: '#38bdf8', requirement: '1 entrenamiento', check: s => ({ unlocked: s.totalSessions >= 1, current: Math.min(s.totalSessions, 1), target: 1 }) },
+      { id: 'top-tank', category: 'top', name: 'Tirantes Gym', style: 'tank', color: '#f59e0b', accent: '#fef08a', requirement: '3 sesiones Fuerza', check: s => ({ unlocked: s.fuerza >= 3, current: Math.min(s.fuerza, 3), target: 3 }) },
+      { id: 'top-jacket', category: 'top', name: 'Chaqueta Runner', style: 'jacket', color: '#0ea5e9', accent: '#e2e8f0', requirement: '120 min totales', check: s => ({ unlocked: s.totalMinutes >= 120, current: Math.min(s.totalMinutes, 120), target: 120 }) },
+      { id: 'top-crop', category: 'top', name: 'Crop Top Flex', style: 'crop', color: '#a855f7', accent: '#f0abfc', requirement: '2 sesiones Flex', check: s => ({ unlocked: s.flex >= 2, current: Math.min(s.flex, 2), target: 2 }) },
+      { id: 'top-gi', category: 'top', name: 'Gi Tortuga (DBZ)', style: 'gi', color: '#f97316', accent: '#1d4ed8', requirement: 'Inicial (Anime)', check: () => ({ unlocked: true, current: 1, target: 1 }) },
+      { id: 'top-armor', category: 'top', name: 'Armadura Saiyan', style: 'armor', color: '#f8fafc', accent: '#eab308', requirement: '5 sesiones totales', check: s => ({ unlocked: s.totalSessions >= 5, current: Math.min(s.totalSessions, 5), target: 5 }) },
+      { id: 'top-haori', category: 'top', name: 'Haori Cuadros', style: 'haori', color: '#10b981', accent: '#0f172a', requirement: '3 días racha', check: s => ({ unlocked: s.bestStreak >= 3, current: Math.min(s.bestStreak, 3), target: 3 }) },
 
-    // =========================================================================
-    // ESTADO EN MEMORIA (Sincronizado con localStorage, inicia vacío)
-    // =========================================================================
-    let state = {
-      workouts: [],
-      comments: [],
-      notifications: [],
-      unreadCount: 0
-    };
+      { id: 'bot-shorts', category: 'bottom', name: 'Shorts Esmeralda', style: 'shorts', color: '#1e293b', accent: '#10b981', requirement: 'Inicial', check: () => ({ unlocked: true, current: 1, target: 1 }) },
+      { id: 'bot-mech', category: 'bottom', name: 'Vaqueros Parches', style: 'mechpants', color: '#8ab4d0', accent: '#7c4a2d', requirement: 'Inicial (Preset)', check: () => ({ unlocked: true, current: 1, target: 1 }) },
+      { id: 'bot-leggings', category: 'bottom', name: 'Mallas Pro', style: 'leggings', color: '#334155', accent: '#a855f7', requirement: '2 sesiones Cardio', check: s => ({ unlocked: s.cardio >= 2, current: Math.min(s.cardio, 2), target: 2 }) },
+      { id: 'bot-jogger', category: 'bottom', name: 'Jogger Urbano', style: 'jogger', color: '#0f172a', accent: '#a3e635', requirement: '180 min totales', check: s => ({ unlocked: s.totalMinutes >= 180, current: Math.min(s.totalMinutes, 180), target: 180 }) },
+      { id: 'bot-gi', category: 'bottom', name: 'Pantalón Gi Naranja', style: 'jogger', color: '#f97316', accent: '#1d4ed8', requirement: 'Inicial (Anime)', check: () => ({ unlocked: true, current: 1, target: 1 }) },
 
-    let currentRankingMode = 'ALL';
-    let currentFeedFilter = 'ALL';
-    let calCurrentYear = new Date().getFullYear();
-    let calCurrentMonth = new Date().getMonth();
-    let calSelectedDate = getTodayYYYYMMDD();
-    let minutesChartInstance = null;
+      { id: 'shoe-urban', category: 'shoes', name: 'Urbanas Dark', style: 'urban', color: '#1e293b', accent: '#94a3b8', requirement: 'Inicial', check: () => ({ unlocked: true, current: 1, target: 1 }) },
+      { id: 'shoe-mech', category: 'shoes', name: 'Botas Trabajo', style: 'mechboots', color: '#8c5532', accent: '#c9a68a', requirement: 'Inicial (Preset)', check: () => ({ unlocked: true, current: 1, target: 1 }) },
+      { id: 'shoe-runner', category: 'shoes', name: 'Runner Neon', style: 'runner', color: '#10b981', accent: '#a3e635', requirement: '3 sesiones Cardio', check: s => ({ unlocked: s.cardio >= 3, current: Math.min(s.cardio, 3), target: 3 }) },
+      { id: 'shoe-saiyan', category: 'shoes', name: 'Botas Saiyan', style: 'hightop', color: '#f8fafc', accent: '#eab308', requirement: 'Inicial (Anime)', check: () => ({ unlocked: true, current: 1, target: 1 }) },
+
+      { id: 'acc-none', category: 'accessory', name: 'Sin accesorio', style: 'none', color: '#334155', accent: '#64748b', requirement: 'Inicial', check: () => ({ unlocked: true, current: 1, target: 1 }) },
+      { id: 'acc-mech', category: 'accessory', name: 'Kit Mecánico', style: 'mechkit', color: '#facc15', accent: '#94a3b8', requirement: 'Inicial (Preset)', check: () => ({ unlocked: true, current: 1, target: 1 }) },
+      { id: 'acc-headband', category: 'accessory', name: 'Cinta Ninja', style: 'headband', color: '#1d4ed8', accent: '#cbd5e1', requirement: 'Inicial (Anime)', check: () => ({ unlocked: true, current: 1, target: 1 }) },
+      { id: 'acc-scouter', category: 'accessory', name: 'Scouter Radar', style: 'scouter', color: '#22c55e', accent: '#cbd5e1', requirement: 'Inicial (Anime)', check: () => ({ unlocked: true, current: 1, target: 1 }) },
+      { id: 'acc-ssj', category: 'accessory', name: 'Aura Super Saiyan', style: 'ssj', color: '#facc15', accent: '#fef08a', requirement: 'Inicial (Anime)', check: () => ({ unlocked: true, current: 1, target: 1 }) }
+    ];
+
+    function defaultState() {
+      return {
+        activities: [],
+        calendarComments: [],
+        notifications: [],
+        reactions: {},
+        feedComments: {},
+        avatars: {
+          u2: { gender: 'male', skin: '#e8be9e', hair: '#5c3a21', top: 'top-gi', bottom: 'bot-gi', shoes: 'shoe-saiyan', accessory: 'acc-ssj' },
+          u3: { gender: 'female', skin: '#f9d7c3', hair: '#a2678a', top: 'top-haori', bottom: 'bot-leggings', shoes: 'shoe-runner', accessory: 'acc-headband' },
+          u4: { gender: 'male', skin: '#d2a17c', hair: '#1e293b', top: 'top-armor', bottom: 'bot-shorts', shoes: 'shoe-saiyan', accessory: 'acc-scouter' },
+          u5: { gender: 'female', skin: '#a9714d', hair: '#6366f1', top: 'top-crop', bottom: 'bot-jogger', shoes: 'shoe-urban', accessory: 'acc-none' }
+        }
+      };
+    }
 
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          state = {
-            workouts: Array.isArray(parsed.workouts) ? parsed.workouts : [],
-            comments: Array.isArray(parsed.comments) ? parsed.comments : [],
-            notifications: Array.isArray(parsed.notifications) ? parsed.notifications : [],
-            unreadCount: Number.isFinite(parsed.unreadCount) ? parsed.unreadCount : 0
-          };
-        }
-      } catch (e) {
-        console.warn('No se pudo leer localStorage, iniciando en estado vacío.', e);
+        if (!raw) return defaultState();
+        const parsed = JSON.parse(raw);
+        return { ...defaultState(), ...parsed };
+      } catch {
+        return defaultState();
       }
     }
 
     function saveState() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch (e) {
-        console.warn('No se pudo guardar en localStorage.', e);
-      }
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
     }
 
-    // =========================================================================
-    // UTILIDADES
+    let state = loadState();
+    let activeUserId = 'u1';
+    let currentRankingMode = 'general';
+    let currentWardrobeCat = 'top';
+    let nowDate = new Date();
+    let calCurrentYear = nowDate.getFullYear();
+    let calCurrentMonth = nowDate.getMonth();
+    let calSelectedDate = getTodayYYYYMMDD();
+    let avatarViewers = {};
+    let rankingTowerViewer = null;
+    const glbModelCache = {};
+    const SAMPLE_GLB_URL = 'https://threejs.org/examples/models/gltf/Xbot.glb';
+    const LOCAL_GLTF_URL = 'modelos/avatar/scene.gltf';
+    // 2. HELPERS
     // =========================================================================
     function getTodayYYYYMMDD() {
-      const now = new Date();
-      const y = now.getFullYear();
-      const m = String(now.getMonth() + 1).padStart(2, '0');
-      const d = String(now.getDate()).padStart(2, '0');
-      return `${y}-${m}-${d}`;
-    }
-
-    function formatDisplayDate(dateStr) {
-      if (!dateStr) return '—';
-      const [y, m, d] = dateStr.split('-').map(Number);
-      const dt = new Date(y, m - 1, d);
-      return dt.toLocaleDateString('es-ES', {
-        weekday: 'long',
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric'
-      });
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
     }
 
     function escapeHtml(str) {
-      return String(str || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
+      return String(str || '').replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
     }
 
-    function showToast(message) {
-      const container = document.getElementById('toastContainer');
-      const toast = document.createElement('div');
-      toast.className = 'pointer-events-auto flex items-start gap-2.5 rounded-xl border border-emerald-500/40 bg-slate-900/95 px-4 py-3 text-xs text-slate-100 shadow-xl shadow-black/40 backdrop-blur-md transition-all duration-300';
-      toast.innerHTML = `
-        <span class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-400">
-          <i data-lucide="bell-ring" class="h-3 w-3"></i>
-        </span>
-        <div class="flex-1 leading-relaxed">${escapeHtml(message)}</div>
-      `;
-      container.appendChild(toast);
-      lucide.createIcons({ root: toast });
-      setTimeout(() => {
-        toast.style.opacity = '0';
-        toast.style.transform = 'translateY(8px)';
-        setTimeout(() => toast.remove(), 300);
-      }, 4000);
+    function getParticipantById(id) {
+      return PARTICIPANTS.find(p => p.id === id) || PARTICIPANTS[0];
     }
 
-    function addNotification(message) {
-      const nowMs = Date.now();
-      state.notifications.unshift({
-        id: 'n-' + nowMs + '-' + Math.random().toString(36).slice(2, 6),
-        message,
-        createdAtMs: nowMs
-      });
-      state.unreadCount += 1;
-      saveState();
-      renderNotifications();
-      showToast(message);
+    function getUserAvatar(userId) {
+      const saved = (state && state.avatars && state.avatars[userId]) ? state.avatars[userId] : null;
+      return {
+        gender: saved?.gender === 'female' ? 'female' : 'male',
+        skin: saved?.skin || '#d2a17c',
+        hair: saved?.hair || '#a2678a',
+        top: saved?.top || 'top-mech',
+        bottom: saved?.bottom || 'bot-mech',
+        shoes: saved?.shoes || 'shoe-mech',
+        accessory: saved?.accessory || 'acc-mech',
+        customGlbUrl: saved?.customGlbUrl || null
+      };
     }
 
-    function calculateStreak(workouts) {
-      if (!workouts.length) return 0;
-      const dateSet = new Set(workouts.map(w => w.date));
-      const today = new Date();
-      let cursor = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-      const todayStr = getTodayYYYYMMDD();
-
-      if (!dateSet.has(todayStr)) {
-        cursor.setDate(cursor.getDate() - 1);
+    function calculateStreakStats(dateList) {
+      const unique = Array.from(new Set(dateList)).sort();
+      if (!unique.length) return { current: 0, best: 0 };
+      let best = 1, run = 1;
+      for (let i = 1; i < unique.length; i++) {
+        const diff = (new Date(unique[i]) - new Date(unique[i-1])) / 86400000;
+        if (Math.round(diff) === 1) { run++; best = Math.max(best, run); }
+        else run = 1;
       }
-
-      let streak = 0;
+      let current = 0;
+      const today = getTodayYYYYMMDD();
+      const d = new Date(today);
       while (true) {
-        const y = cursor.getFullYear();
-        const m = String(cursor.getMonth() + 1).padStart(2, '0');
-        const d = String(cursor.getDate()).padStart(2, '0');
-        const key = `${y}-${m}-${d}`;
-        if (dateSet.has(key)) {
-          streak += 1;
-          cursor.setDate(cursor.getDate() - 1);
-        } else {
-          break;
-        }
+        const key = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+        if (unique.includes(key)) { current++; d.setDate(d.getDate() - 1); }
+        else if (key === today) { d.setDate(d.getDate() - 1); }
+        else break;
       }
-      return streak;
+      return { current, best };
     }
 
-    // =========================================================================
-    // RENDERIZADO
-    // =========================================================================
-    function renderAll() {
-      renderMyProgress();
-      renderRanking();
-      renderCalendar();
-      renderFeed();
+    function getUserAchievementStats(userId) {
+      const acts = state.activities.filter(a => a.userId === userId);
+      const dates = acts.map(a => a.date);
+      const streak = calculateStreakStats(dates);
+      return {
+        totalSessions: acts.length,
+        totalMinutes: acts.reduce((acc, a) => acc + Number(a.minutes || 0), 0),
+        fuerza: acts.filter(a => a.modality === 'fuerza').length,
+        cardio: acts.filter(a => a.modality === 'cardio').length,
+        flex: acts.filter(a => a.modality === 'flex').length,
+        bestStreak: streak.best
+      };
+    }
+
+    function showToast(text) {
+      const box = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      el.className = 'pointer-events-auto bg-slate-900 border border-emerald-500/40 text-slate-100 rounded-2xl px-4 py-3 text-xs shadow-xl';
+      el.textContent = text;
+      box.appendChild(el);
+      setTimeout(() => el.remove(), 4000);
+    }
+
+    function addNotification(actorId, text) {
+      state.notifications.unshift({ id: 'n' + Date.now() + Math.random(), actorId, text, createdAt: new Date().toISOString() });
+      saveState();
+      if (actorId !== activeUserId) showToast(text);
       renderNotifications();
-      lucide.createIcons();
     }
 
     function renderNotifications() {
+      const others = state.notifications.filter(n => n.actorId !== activeUserId);
       const badge = document.getElementById('notifBadge');
+      if (others.length) {
+        badge.textContent = others.length;
+        badge.classList.remove('hidden');
+      } else badge.classList.add('hidden');
       const list = document.getElementById('notifList');
-
-      badge.textContent = state.unreadCount;
-      if (state.unreadCount > 0) {
-        badge.className = 'absolute -top-1 -right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-emerald-400 px-1 text-[10px] font-extrabold text-slate-950 ring-2 ring-slate-950';
-      } else {
-        badge.className = 'absolute -top-1 -right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-slate-700 px-1 text-[10px] font-bold text-slate-200 ring-2 ring-slate-950';
-      }
-
-      if (!state.notifications.length) {
-        list.innerHTML = `
-          <div class="px-4 py-6 text-center">
-            <i data-lucide="inbox" class="h-6 w-6 text-slate-600 mx-auto mb-2"></i>
-            <p class="text-xs text-slate-400">No hay avisos todavía</p>
-          </div>
-        `;
-        return;
-      }
-
-      list.innerHTML = state.notifications.map(n => {
-        const timeStr = new Date(n.createdAtMs).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
-        return `
-          <div class="px-4 py-3 hover:bg-slate-800/40 transition">
-            <p class="text-xs text-slate-200 leading-relaxed">${escapeHtml(n.message)}</p>
-            <p class="mt-1 text-[10px] text-slate-500">${timeStr}</p>
-          </div>
-        `;
-      }).join('');
+      list.innerHTML = others.length
+        ? others.map(n => `<div class="p-2 rounded-xl bg-slate-950 border border-slate-800 text-slate-200">${escapeHtml(n.text)}</div>`).join('')
+        : '<p class="text-slate-500 text-center py-3">Sin notificaciones nuevas</p>';
     }
 
-    function renderMyProgress() {
-      const activeDays = new Set(state.workouts.map(w => w.date)).size;
-      const totalMinutes = state.workouts.reduce((acc, w) => acc + (Number(w.minutes) || 0), 0);
-      const streak = calculateStreak(state.workouts);
-      const pct = Math.min(100, Math.round((activeDays / 365) * 100));
+    // =========================================================================
+    // 3. MOTOR 3D ESTILO CHIBI / COZY INDIE (Three.js)
+    // =========================================================================
+    function createSkinMaterial(hex) {
+      return new THREE.MeshStandardMaterial({ color: new THREE.Color(hex), roughness: 0.55, metalness: 0.02 });
+    }
+    function createClothMaterial(hex) {
+      return new THREE.MeshStandardMaterial({ color: new THREE.Color(hex), roughness: 0.8, metalness: 0.05 });
+    }
+    function createHairMaterial(hex) {
+      return new THREE.MeshStandardMaterial({ color: new THREE.Color(hex), roughness: 0.48, metalness: 0.08 });
+    }
 
-      document.getElementById('kpiStreak').textContent = streak;
-      document.getElementById('kpiActiveDays').textContent = activeDays;
-      document.getElementById('kpiTotalMinutes').textContent = totalMinutes;
+    function buildChibiAvatarMesh(avatar) {
+      const group = new THREE.Group();
+      const isFemale = avatar.gender === 'female';
+      const topItem = AVATAR_ITEMS.find(i => i.id === avatar.top) || AVATAR_ITEMS[0];
+      const botItem = AVATAR_ITEMS.find(i => i.id === avatar.bottom) || AVATAR_ITEMS.find(i => i.category === 'bottom');
+      const shoeItem = AVATAR_ITEMS.find(i => i.id === avatar.shoes) || AVATAR_ITEMS.find(i => i.category === 'shoes');
+      const accItem = AVATAR_ITEMS.find(i => i.id === avatar.accessory) || null;
+      const isSSJ = accItem && accItem.style === 'ssj';
+      const hairColor = isSSJ ? '#facc15' : avatar.hair;
+
+      const skinMat = createSkinMaterial(avatar.skin);
+      const hairMat = createHairMaterial(hairColor);
+      const topMat = createClothMaterial(topItem.color);
+      const topAccMat = createClothMaterial(topItem.accent);
+      const botMat = createClothMaterial(botItem.color);
+      const botAccMat = createClothMaterial(botItem.accent);
+      const shoeMat = createClothMaterial(shoeItem.color);
+      const shoeAccMat = createClothMaterial(shoeItem.accent);
+
+      const shoulderX = isFemale ? 0.215 : 0.245;
+      const chestTopR = isFemale ? 0.16 : 0.19;
+      const waistR = isFemale ? 0.125 : 0.16;
+      const hipScale = isFemale ? 1.12 : 1.02;
+      const upperArmR = isFemale ? 0.044 : 0.056;
+      const forearmR = isFemale ? 0.036 : 0.046;
+      const thighR = isFemale ? 0.072 : 0.078;
+      const calfR = isFemale ? 0.058 : 0.064;
+
+      // Cabeza expresiva estilo chibi / cozy indie
+      const headR = 0.22;
+      const headY = 1.56;
+      const head = new THREE.Mesh(new THREE.SphereGeometry(headR, 28, 28), skinMat);
+      head.scale.set(1.04, 0.96, 0.98);
+      head.position.y = headY;
+      group.add(head);
+
+      [-1, 1].forEach(side => {
+        const ear = new THREE.Mesh(new THREE.SphereGeometry(0.04, 12, 12), skinMat);
+        ear.scale.set(0.55, 1.0, 0.7);
+        ear.position.set(side * (headR * 0.98), headY - 0.01, 0.0);
+        group.add(ear);
+      });
+
+      const nose = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.045, 10), skinMat);
+      nose.rotation.x = Math.PI * 0.52;
+      nose.position.set(0, headY - 0.02, headR * 0.95);
+      group.add(nose);
+
+      // Ojos grandes con brillo
+      const scleraMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.2 });
+      const irisMat = new THREE.MeshStandardMaterial({ color: isSSJ ? 0x10b981 : 0x3b4d63, roughness: 0.25 });
+      const pupilMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
+      const glintMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+      [-1, 1].forEach(side => {
+        const ex = side * 0.078, ey = headY + 0.005, ez = headR * 0.87;
+        const brow = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.014, 0.012), hairMat);
+        brow.position.set(ex, ey + 0.048, ez + 0.005);
+        brow.rotation.z = side * -0.08;
+        const sclera = new THREE.Mesh(new THREE.SphereGeometry(0.036, 14, 14), scleraMat);
+        sclera.scale.set(1.1, 0.82, 0.5);
+        sclera.position.set(ex, ey, ez);
+        const iris = new THREE.Mesh(new THREE.SphereGeometry(0.024, 12, 12), irisMat);
+        iris.scale.set(1.0, 1.0, 0.45);
+        iris.position.set(ex, ey, ez + 0.011);
+        const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.011, 10, 10), pupilMat);
+        pupil.position.set(ex, ey, ez + 0.017);
+        const glint = new THREE.Mesh(new THREE.SphereGeometry(0.007, 8, 8), glintMat);
+        glint.position.set(ex - 0.007, ey + 0.008, ez + 0.021);
+        group.add(brow, sclera, iris, pupil, glint);
+      });
+
+      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.062, 0.12, 16), skinMat);
+      neck.position.y = 1.36;
+      group.add(neck);
+
+      // Cabello con volumen
+      const hairCap = new THREE.Mesh(new THREE.SphereGeometry(headR * 1.08, 24, 18, 0, Math.PI * 2, 0, Math.PI * 0.62), hairMat);
+      hairCap.scale.set(1.05, 1.0, 1.02);
+      hairCap.position.set(0, headY + 0.02, -0.012);
+      group.add(hairCap);
+
+      if (isSSJ) {
+        for (let i = 0; i < 7; i++) {
+          const angle = (i - 3) * 0.36;
+          const spike = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.22, 10), hairMat);
+          spike.position.set(Math.sin(angle) * 0.11, headY + 0.2 + Math.cos(angle) * 0.06, -0.01);
+          spike.rotation.z = -angle * 0.8;
+          group.add(spike);
+        }
+        const aura = new THREE.Mesh(
+          new THREE.ConeGeometry(0.55, 2.15, 24, 1, true),
+          new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.16, side: THREE.DoubleSide })
+        );
+        aura.position.y = 1.08;
+        group.add(aura);
+      } else if (isFemale) {
+        const backHair = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.15, 0.34, 18), hairMat);
+        backHair.scale.set(1.05, 1.0, 0.72);
+        backHair.position.set(0, headY - 0.14, -0.1);
+        group.add(backHair);
+      } else {
+        // Flequillo abierto y mechones laterales
+        [-1, 1].forEach(side => {
+          const bang = new THREE.Mesh(new THREE.ConeGeometry(0.072, 0.19, 10), hairMat);
+          bang.position.set(side * 0.09, headY + 0.08, headR * 0.8);
+          bang.rotation.z = side * 0.48;
+          bang.rotation.x = 0.28;
+          group.add(bang);
+          const sideLock = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.16, 10), hairMat);
+          sideLock.position.set(side * 0.21, headY - 0.06, -0.02);
+          sideLock.rotation.z = side * -0.3;
+          group.add(sideLock);
+        });
+      }
+
+      // Accesorios
+      if (accItem && accItem.style === 'mechkit') {
+        // Lápiz amarillo sobre la oreja
+        const pencilGroup = new THREE.Group();
+        const pencilBody = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.19, 8), new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.4 }));
+        pencilBody.rotation.z = Math.PI / 2;
+        const pencilTip = new THREE.Mesh(new THREE.ConeGeometry(0.016, 0.04, 8), new THREE.MeshStandardMaterial({ color: 0xfde68a }));
+        pencilTip.rotation.z = Math.PI / 2;
+        pencilTip.position.x = -0.115;
+        const eraser = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.028, 8), new THREE.MeshStandardMaterial({ color: 0xf87171 }));
+        eraser.rotation.z = Math.PI / 2;
+        eraser.position.x = 0.109;
+        pencilGroup.add(pencilBody, pencilTip, eraser);
+        pencilGroup.position.set(0.20, headY + 0.08, 0.05);
+        pencilGroup.rotation.y = -0.4;
+        pencilGroup.rotation.z = -0.28;
+        group.add(pencilGroup);
+
+        // Espiga en la boca
+        const straw = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.008, 0.22, 6), new THREE.MeshStandardMaterial({ color: 0xeab308 }));
+        straw.position.set(-0.08, headY - 0.09, headR * 0.92);
+        straw.rotation.z = 0.9;
+        straw.rotation.x = 0.3;
+        group.add(straw);
+      } else if (accItem && accItem.style === 'headband') {
+        const band = new THREE.Mesh(new THREE.TorusGeometry(headR * 1.02, 0.022, 8, 28), new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.7 }));
+        band.rotation.x = Math.PI / 2;
+        band.position.y = headY + 0.08;
+        const plate = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.055, 0.02), new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.8, roughness: 0.2 }));
+        plate.position.set(0, headY + 0.08, headR * 1.01);
+        group.add(band, plate);
+      } else if (accItem && accItem.style === 'scouter') {
+        const lens = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.068, 0.015), new THREE.MeshStandardMaterial({ color: 0x22c55e, transparent: true, opacity: 0.7, emissive: 0x16a34a }));
+        lens.position.set(0.078, headY + 0.005, headR * 0.98);
+        const earPiece = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.09, 0.06), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.3, roughness: 0.4 }));
+        earPiece.position.set(headR * 0.99, headY + 0.005, 0.01);
+        group.add(lens, earPiece);
+      }
+
+      // Torso
+      const torsoHeight = 0.44;
+      const torsoY = 1.15;
+      const torso = new THREE.Mesh(new THREE.CylinderGeometry(chestTopR, waistR, torsoHeight, 24), topMat);
+      torso.scale.set(1.0, 1.0, 0.72);
+      torso.position.y = torsoY;
+      group.add(torso);
+
+      if (topItem.style === 'mech') {
+        // Collar de cristal plateado
+        const cord = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.006, 8, 20, Math.PI), new THREE.MeshStandardMaterial({ color: 0x334155 }));
+        cord.position.set(0, 1.32, 0.09);
+        cord.rotation.x = 0.5;
+        cord.rotation.z = Math.PI;
+        const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.032, 0), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.65, roughness: 0.2 }));
+        crystal.scale.set(0.65, 1.5, 0.65);
+        crystal.position.set(0, 1.21, 0.135);
+        group.add(cord, crystal);
+      } else {
+        const detail = new THREE.Mesh(new THREE.BoxGeometry(topItem.style === 'jacket' ? 0.022 : 0.19, topItem.style === 'jacket' ? torsoHeight : 0.045, 0.02), topAccMat);
+        detail.position.set(0, torsoY + (topItem.style === 'jacket' ? 0 : 0.05), chestTopR * 0.69);
+        group.add(detail);
+      }
+
+      // Brazos
+      const isSleeveless = topItem.style === 'tank' || topItem.style === 'gi' || topItem.style === 'mech';
+      const sleeveLen = isSleeveless ? 0.07 : topItem.style === 'jacket' || topItem.style === 'haori' ? 0.42 : 0.19;
+      [-1, 1].forEach(side => {
+        const shoulder = new THREE.Mesh(new THREE.SphereGeometry(upperArmR * 1.15, 14, 14), isSleeveless ? skinMat : topItem.style === 'raglan' ? topAccMat : topMat);
+        shoulder.position.set(side * shoulderX, 1.35, 0);
+        const upperArm = new THREE.Mesh(new THREE.CylinderGeometry(upperArmR, forearmR * 1.05, 0.28, 14), skinMat);
+        upperArm.position.set(side * (shoulderX + 0.015), 1.21, 0);
+        upperArm.rotation.z = side * -0.1;
+        const forearm = new THREE.Mesh(new THREE.CylinderGeometry(forearmR, forearmR * 0.85, 0.25, 14), skinMat);
+        forearm.position.set(side * (shoulderX + 0.04), 0.96, 0.015);
+        forearm.rotation.z = side * -0.1;
+        const handMat = topItem.style === 'mech' ? new THREE.MeshStandardMaterial({ color: 0x6b5344, roughness: 0.85 }) : skinMat;
+        const hand = new THREE.Mesh(new THREE.SphereGeometry(0.048, 12, 12), handMat);
+        hand.position.set(side * (shoulderX + 0.055), 0.82, 0.03);
+        group.add(shoulder, upperArm, forearm, hand);
+
+        // Venda en el brazo derecho (estilo mecánico)
+        if (topItem.style === 'mech' && side === -1) {
+          const wrap = new THREE.Mesh(new THREE.CylinderGeometry(upperArmR * 1.16, upperArmR * 1.1, 0.09, 14), new THREE.MeshStandardMaterial({ color: 0xc2a382, roughness: 0.9 }));
+          wrap.position.set(side * (shoulderX + 0.018), 1.17, 0);
+          wrap.rotation.z = side * -0.1;
+          group.add(wrap);
+        }
+
+        // Llave inglesa en la mano izquierda (estilo mecánico)
+        if (accItem && accItem.style === 'mechkit' && side === 1) {
+          const wrenchMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.78, roughness: 0.25 });
+          const handle = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.3, 0.018), wrenchMat);
+          handle.position.set(side * (shoulderX + 0.06), 0.93, 0.05);
+          handle.rotation.z = -0.25;
+          const headW = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.018, 8, 16, Math.PI * 1.45), wrenchMat);
+          headW.position.set(side * (shoulderX + 0.095), 1.07, 0.05);
+          headW.rotation.z = 0.7;
+          group.add(handle, headW);
+        }
+
+        if (!isSleeveless) {
+          const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(upperArmR * 1.22, upperArmR * 1.12, sleeveLen, 14), topItem.style === 'raglan' ? topAccMat : topMat);
+          sleeve.position.set(side * (shoulderX + 0.012), 1.35 - sleeveLen / 2, 0);
+          sleeve.rotation.z = side * -0.1;
+          group.add(sleeve);
+        }
+      });
+
+      // Cadera y cinturón
+      const hip = new THREE.Mesh(new THREE.CylinderGeometry(waistR * 1.04 * hipScale, waistR * 1.1 * hipScale, 0.16, 20), botMat);
+      hip.scale.set(1.0, 1.0, 0.76);
+      hip.position.y = 0.88;
+      const belt = new THREE.Mesh(new THREE.CylinderGeometry(waistR * 1.08 * hipScale, waistR * 1.08 * hipScale, 0.055, 20), botAccMat);
+      belt.scale.set(1.0, 1.0, 0.77);
+      belt.position.y = 0.945;
+      group.add(hip, belt);
+
+      // Bolsas del cinturón de herramientas
+      if (botItem.style === 'mechpants') {
+        [-1, 1].forEach(side => {
+          const pouch = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.15, 0.14), new THREE.MeshStandardMaterial({ color: 0x7c4a2d, roughness: 0.75 }));
+          pouch.position.set(side * 0.21, 0.86, 0.02);
+          group.add(pouch);
+        });
+      }
+
+      [-1, 1].forEach(side => {
+        const lx = side * (isFemale ? 0.088 : 0.095);
+        const legMat = botItem.style === 'shorts' ? skinMat : botMat;
+        const tR = botItem.style === 'mechpants' ? thighR * 1.32 : thighR;
+        const cR = botItem.style === 'mechpants' ? calfR * 1.42 : calfR;
+        const thigh = new THREE.Mesh(new THREE.CylinderGeometry(tR, cR * 1.04, 0.36, 14), legMat);
+        thigh.position.set(lx, 0.64, 0);
+        const calf = new THREE.Mesh(new THREE.CylinderGeometry(cR, botItem.style === 'mechpants' ? 0.075 : 0.04, 0.36, 14), botItem.style === 'shorts' ? skinMat : botMat);
+        calf.position.set(lx, 0.27, 0);
+        group.add(thigh, calf);
+        if (botItem.style === 'mechpants') {
+          const patch = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.085, 0.015), new THREE.MeshStandardMaterial({ color: 0x6b93b2, roughness: 0.9 }));
+          patch.position.set(lx, 0.48, cR * 0.92);
+          group.add(patch);
+        }
+        if (botItem.style === 'shorts') {
+          const shortLeg = new THREE.Mesh(new THREE.CylinderGeometry(thighR * 1.16, thighR * 1.08, 0.25, 14), botMat);
+          shortLeg.position.set(lx, 0.71, 0);
+          group.add(shortLeg);
+        }
+        const shoeH = shoeItem.style === 'hightop' || shoeItem.style === 'mechboots' ? 0.14 : 0.085;
+        const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.115, shoeH, 0.22), shoeMat);
+        shoe.position.set(lx, shoeH / 2 + 0.028, 0.048);
+        const sole = new THREE.Mesh(new THREE.BoxGeometry(0.125, 0.04, 0.24), shoeAccMat);
+        sole.position.set(lx, 0.02, 0.05);
+        group.add(shoe, sole);
+      });
+
+      return group;
+    }
+
+    function initAvatarViewer(canvasId) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas || typeof THREE === 'undefined') return null;
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(38, (canvas.clientWidth || 300) / (canvas.clientHeight || 300), 0.1, 100);
+      camera.position.set(0, 1.15, 3.2);
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+
+      scene.add(new THREE.AmbientLight(0xffffff, 0.75));
+      const key = new THREE.DirectionalLight(0xffffff, 0.85);
+      key.position.set(2, 4, 3);
+      scene.add(key);
+      const rim = new THREE.DirectionalLight(0x34d399, 0.4);
+      rim.position.set(-2, 2, -2);
+      scene.add(rim);
+
+      const pedestal = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.55, 0.62, 0.08, 32),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.5, metalness: 0.4 })
+      );
+      pedestal.position.y = -0.04;
+      scene.add(pedestal);
+
+      const holder = new THREE.Group();
+      scene.add(holder);
+
+      let dragging = false, lastX = 0;
+      const onDown = e => { dragging = true; lastX = e.clientX || (e.touches && e.touches[0].clientX) || 0; };
+      const onMove = e => {
+        if (!dragging) return;
+        const x = e.clientX || (e.touches && e.touches[0].clientX) || 0;
+        holder.rotation.y += (x - lastX) * 0.015;
+        lastX = x;
+      };
+      const onUp = () => dragging = false;
+      canvas.addEventListener('mousedown', onDown);
+      window.addEventListener('mousemove', onMove);
+      window.addEventListener('mouseup', onUp);
+      canvas.addEventListener('touchstart', onDown, { passive: true });
+      window.addEventListener('touchmove', onMove, { passive: true });
+      window.addEventListener('touchend', onUp);
+
+      const resize = () => {
+        const w = canvas.clientWidth || 300, h = canvas.clientHeight || 300;
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h, false);
+      };
+      resize();
+      window.addEventListener('resize', resize);
+
+      const viewer = {
+        holder,
+        resize,
+        showMessage(msg) {
+          const badge = document.getElementById('glbStatusBadge');
+          if (!badge) return;
+          if (!msg) { badge.classList.add('hidden'); return; }
+          badge.textContent = msg;
+          badge.classList.remove('hidden');
+        },
+        update(avatar) {
+          while (holder.children.length) holder.remove(holder.children[0]);
+          if (avatar.customGlbUrl && typeof THREE.GLTFLoader !== 'undefined') {
+            if (glbModelCache[avatar.customGlbUrl]) {
+              holder.add(glbModelCache[avatar.customGlbUrl].clone());
+              this.showMessage('Modelo .glb cargado');
+              return;
+            }
+            this.showMessage('Cargando modelo 3D...');
+            const loader = new THREE.GLTFLoader();
+            loader.load(
+              avatar.customGlbUrl,
+              gltf => {
+                const model = gltf.scene;
+                const box = new THREE.Box3().setFromObject(model);
+                const size = box.getSize(new THREE.Vector3());
+                const maxDim = Math.max(size.x, size.y, size.z, 0.001);
+                const scale = 1.85 / maxDim;
+                model.scale.setScalar(scale);
+                box.setFromObject(model);
+                const center = box.getCenter(new THREE.Vector3());
+                model.position.x -= center.x;
+                model.position.z -= center.z;
+                model.position.y -= box.min.y;
+                glbModelCache[avatar.customGlbUrl] = model;
+                while (holder.children.length) holder.remove(holder.children[0]);
+                holder.add(model.clone());
+                this.showMessage('Modelo .glb cargado');
+              },
+              undefined,
+              () => {
+                this.showMessage('No se pudo cargar el .glb');
+                holder.add(buildChibiAvatarMesh(avatar));
+              }
+            );
+          } else {
+            this.showMessage('');
+            holder.add(buildChibiAvatarMesh(avatar));
+          }
+        }
+      };
+      const animate = () => {
+        requestAnimationFrame(animate);
+        if (!dragging) holder.rotation.y += 0.004;
+        renderer.render(scene, camera);
+      };
+      animate();
+      return viewer;
+    }
+
+    function updateRankingTowers3D(rankingData) {
+      const canvas = document.getElementById('rankingTowerCanvas');
+      if (!canvas || typeof THREE === 'undefined') return;
+      if (!rankingTowerViewer) {
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(42, (canvas.clientWidth || 600) / (canvas.clientHeight || 320), 0.1, 100);
+        camera.position.set(0, 3.2, 7.6);
+        camera.lookAt(0, 1.3, 0);
+        const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        scene.add(new THREE.AmbientLight(0xffffff, 0.78));
+        const dir = new THREE.DirectionalLight(0xffffff, 0.9);
+        dir.position.set(4, 8, 5);
+        scene.add(dir);
+        const holder = new THREE.Group();
+        scene.add(holder);
+
+        let dragging = false, lastX = 0;
+        canvas.addEventListener('mousedown', e => { dragging = true; lastX = e.clientX; });
+        window.addEventListener('mousemove', e => { if (dragging) { holder.rotation.y += (e.clientX - lastX) * 0.01; lastX = e.clientX; } });
+        window.addEventListener('mouseup', () => dragging = false);
+
+        const resize = () => {
+          const w = canvas.clientWidth || 600, h = canvas.clientHeight || 320;
+          camera.aspect = w / h;
+          camera.updateProjectionMatrix();
+          renderer.setSize(w, h, false);
+        };
+        resize();
+        window.addEventListener('resize', resize);
+
+        const animate = () => {
+          requestAnimationFrame(animate);
+          if (!dragging) holder.rotation.y += 0.002;
+          renderer.render(scene, camera);
+        };
+        animate();
+        rankingTowerViewer = { holder, resize };
+      }
+
+      rankingTowerViewer.resize();
+      const { holder } = rankingTowerViewer;
+      while (holder.children.length) holder.remove(holder.children[0]);
+
+      const maxVal = Math.max(1, ...rankingData.map(r => r.minutes));
+      const colors = [0x10b981, 0x38bdf8, 0xa855f7, 0xf59e0b, 0x64748b];
+      rankingData.forEach((entry, idx) => {
+        const x = (idx - (rankingData.length - 1) / 2) * 1.45;
+        const h = 0.6 + (entry.minutes / maxVal) * 2.1;
+        const tower = new THREE.Mesh(
+          new THREE.BoxGeometry(0.95, h, 0.95),
+          new THREE.MeshStandardMaterial({ color: colors[idx % colors.length], roughness: 0.4, metalness: 0.25 })
+        );
+        tower.position.set(x, h / 2, 0);
+        holder.add(tower);
+
+        const av = buildChibiAvatarMesh(getUserAvatar(entry.user.id));
+        av.scale.set(0.68, 0.68, 0.68);
+        av.position.set(x, h, 0);
+        holder.add(av);
+      });
+    }
+
+    // =========================================================================
+    // 4. RENDERS DE INTERFAZ
+    // =========================================================================
+    function renderUserSelectors() {
+      const activeSel = document.getElementById('activeUserSelect');
+      const calSel = document.getElementById('calUserFilter');
+      const feedSel = document.getElementById('feedUserFilter');
+      const opts = PARTICIPANTS.map(p => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join('');
+      activeSel.innerHTML = opts;
+      activeSel.value = activeUserId;
+      calSel.innerHTML = `<option value="all">Todo el grupo</option>${opts}`;
+      feedSel.innerHTML = `<option value="all">Todos los participantes</option>${opts}`;
+    }
+
+    function renderProgress() {
+      const myActs = state.activities.filter(a => a.userId === activeUserId);
+      const streak = calculateStreakStats(myActs.map(a => a.date));
+      const uniqueDays = new Set(myActs.map(a => a.date)).size;
+      const totalMins = myActs.reduce((acc, a) => acc + Number(a.minutes || 0), 0);
+      const pct = Math.min(100, Math.round((uniqueDays / 365) * 100));
+
+      document.getElementById('kpiGeneralStreak').textContent = `${streak.current} días`;
+      document.getElementById('kpiBestStreak').textContent = `Mejor: ${streak.best} días`;
+      document.getElementById('kpiActiveDays').textContent = uniqueDays;
+      document.getElementById('kpiTotalMinutes').textContent = totalMins;
+      document.getElementById('kpiTotalSessions').textContent = `${myActs.length} sesiones`;
       document.getElementById('kpiProgressPct').textContent = `${pct}%`;
       document.getElementById('kpiProgressBar').style.width = `${pct}%`;
 
-      // Mapa visual últimos 28 días
-      const heatmapGrid = document.getElementById('heatmapGrid');
-      const workoutsByDate = {};
-      state.workouts.forEach(w => {
-        workoutsByDate[w.date] = (workoutsByDate[w.date] || 0) + (Number(w.minutes) || 0);
-      });
-
-      const today = new Date();
-      let cells = '';
-      for (let i = 27; i >= 0; i--) {
-        const dt = new Date(today.getFullYear(), today.getMonth(), today.getDate() - i);
-        const y = dt.getFullYear();
-        const m = String(dt.getMonth() + 1).padStart(2, '0');
-        const d = String(dt.getDate()).padStart(2, '0');
-        const key = `${y}-${m}-${d}`;
-        const mins = workoutsByDate[key] || 0;
-        const isToday = i === 0;
-
-        let colorClass = 'bg-slate-800/70 border-slate-700/80 text-slate-500';
-        if (mins > 0 && mins < 30) colorClass = 'bg-emerald-500/40 border-emerald-400/50 text-emerald-100';
-        else if (mins >= 30 && mins < 60) colorClass = 'bg-emerald-500/75 border-emerald-400 text-slate-950 font-bold';
-        else if (mins >= 60) colorClass = 'bg-lime-400 border-lime-300 text-slate-950 font-bold';
-
-        cells += `
-          <div title="${key}: ${mins} min" class="flex aspect-square items-center justify-center rounded-lg border text-[10px] transition ${colorClass} ${isToday ? 'ring-2 ring-lime-400/60' : ''}">
-            ${dt.getDate()}
-          </div>
-        `;
-      }
-      heatmapGrid.innerHTML = cells;
-
-      // Lista de entrenamientos recientes
-      const list = document.getElementById('recentWorkoutsList');
-      if (!state.workouts.length) {
-        list.innerHTML = `
-          <div class="rounded-xl border border-dashed border-slate-800 bg-slate-950/50 px-4 py-8 text-center">
-            <i data-lucide="activity" class="h-7 w-7 text-slate-600 mx-auto mb-2"></i>
-            <p class="text-xs text-slate-400">Aún no has registrado entrenamientos. Añade tu primera actividad arriba.</p>
-          </div>
-        `;
-        return;
-      }
-
-      const sorted = [...state.workouts].sort((a, b) => (b.date.localeCompare(a.date)) || (b.createdAtMs - a.createdAtMs));
-      list.innerHTML = sorted.slice(0, 10).map(w => {
-        const modInfo = MODALITIES[w.modality] || MODALITIES['Fuerza'];
+      document.getElementById('modalityStreaksGrid').innerHTML = Object.entries(MODALITIES).map(([key, meta]) => {
+        const s = calculateStreakStats(myActs.filter(a => a.modality === key).map(a => a.date));
         return `
-          <div class="flex items-start justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950/60 p-3.5">
-            <div class="min-w-0 space-y-1">
-              <div class="flex flex-wrap items-center gap-2">
-                <span class="text-xs font-bold text-white">${escapeHtml(w.sport)}</span>
-                <span class="rounded-md border px-1.5 py-0.5 text-[10px] font-semibold ${modInfo.badgeClass}">${escapeHtml(w.modality)}</span>
-                <span class="text-[11px] text-slate-500">${escapeHtml(w.date)}</span>
-              </div>
-              ${w.note ? `<p class="text-xs text-slate-400 break-words">${escapeHtml(w.note)}</p>` : ''}
-            </div>
-            <div class="flex items-center gap-2 shrink-0">
-              <span class="rounded-lg bg-slate-800 px-2 py-1 text-xs font-bold text-lime-300">${w.minutes} min</span>
-              <button type="button" data-del-workout="${w.id}" class="del-workout-btn rounded-lg p-1.5 text-slate-500 hover:bg-rose-500/10 hover:text-rose-400 transition" title="Eliminar">
-                <i data-lucide="trash-2" class="h-3.5 w-3.5"></i>
-              </button>
-            </div>
-          </div>
-        `;
+          <div class="rounded-2xl bg-slate-950 border border-slate-800 p-4">
+            <span class="inline-block text-[11px] font-semibold px-2 py-0.5 rounded-full border ${meta.badge}">${meta.label}</span>
+            <p class="text-2xl font-extrabold text-white mt-2">${s.current} días</p>
+            <p class="text-[11px] text-slate-500">Mejor racha: ${s.best} días</p>
+          </div>`;
       }).join('');
 
-      list.querySelectorAll('.del-workout-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const id = btn.dataset.delWorkout;
-          state.workouts = state.workouts.filter(w => w.id !== id);
-          saveState();
-          renderAll();
-        });
-      });
+      const activeSet = new Set(myActs.map(a => a.date));
+      const cells = [];
+      for (let i = 27; i >= 0; i--) {
+        const d = new Date();
+        d.setDate(d.getDate() - i);
+        const key = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+        const hit = activeSet.has(key);
+        cells.push(`<div title="${key}" class="h-8 rounded-lg ${hit ? 'bg-emerald-500 shadow shadow-emerald-500/30' : 'bg-slate-800/70'}"></div>`);
+      }
+      document.getElementById('heatmapGrid').innerHTML = cells.join('');
     }
 
-    function renderRanking() {
-      const tbody = document.getElementById('rankingTableBody');
-      const filtered = currentRankingMode === 'ALL'
-        ? state.workouts
-        : state.workouts.filter(w => w.modality === currentRankingMode);
+    function renderRankings() {
+      const data = PARTICIPANTS.map(user => {
+        const acts = state.activities.filter(a => a.userId === user.id && (currentRankingMode === 'general' || a.modality === currentRankingMode));
+        return { user, sessions: acts.length, minutes: acts.reduce((acc, a) => acc + Number(a.minutes || 0), 0) };
+      }).sort((a, b) => b.minutes - a.minutes || b.sessions - a.sessions);
 
-      if (!filtered.length) {
-        tbody.innerHTML = `
-          <tr>
-            <td colspan="5" class="px-4 py-10 text-center">
-              <i data-lucide="trophy" class="h-7 w-7 text-slate-700 mx-auto mb-2"></i>
-              <p class="text-xs text-slate-400">Aún no hay registros en ${currentRankingMode === 'ALL' ? 'el reto' : 'la modalidad ' + escapeHtml(currentRankingMode)}.</p>
-            </td>
-          </tr>
-        `;
-      } else {
-        const activeDays = new Set(filtered.map(w => w.date)).size;
-        const sessions = filtered.length;
-        const minutes = filtered.reduce((acc, w) => acc + (Number(w.minutes) || 0), 0);
-        tbody.innerHTML = `
-          <tr class="bg-emerald-500/5 hover:bg-emerald-500/10 transition">
-            <td class="px-4 py-3 font-extrabold text-lime-400">#1</td>
-            <td class="px-4 py-3 font-semibold text-white">${DEMO_USER_NAME}</td>
-            <td class="px-4 py-3 text-right font-bold text-emerald-300">${activeDays}</td>
-            <td class="px-4 py-3 text-right text-slate-300">${sessions}</td>
-            <td class="px-4 py-3 text-right font-bold text-white">${minutes} min</td>
-          </tr>
-        `;
-      }
+      document.getElementById('rankingList').innerHTML = data.map((r, i) => `
+        <div class="flex items-center justify-between p-3 rounded-xl bg-slate-950 border border-slate-800">
+          <div class="flex items-center gap-3">
+            <span class="w-7 h-7 rounded-lg flex items-center justify-center font-bold text-xs ${i === 0 ? 'bg-emerald-400 text-slate-950' : 'bg-slate-800 text-slate-300'}">${i + 1}</span>
+            <span class="text-sm font-semibold text-white">${escapeHtml(r.user.name)}</span>
+          </div>
+          <div class="text-right">
+            <p class="text-sm font-bold text-emerald-400">${r.minutes} min</p>
+            <p class="text-[11px] text-slate-500">${r.sessions} sesiones</p>
+          </div>
+        </div>`).join('');
 
-      // Gráfico apilado Chart.js
-      const fuerzaMins = state.workouts.filter(w => w.modality === 'Fuerza').reduce((a, b) => a + b.minutes, 0);
-      const cardioMins = state.workouts.filter(w => w.modality === 'Resistencia / Cardio').reduce((a, b) => a + b.minutes, 0);
-      const flexMins = state.workouts.filter(w => w.modality === 'Flexibilidad').reduce((a, b) => a + b.minutes, 0);
-
-      const ctx = document.getElementById('minutesChart').getContext('2d');
-      if (minutesChartInstance) {
-        minutesChartInstance.destroy();
-      }
-
-      minutesChartInstance = new Chart(ctx, {
-        type: 'bar',
-        data: {
-          labels: ['Participante de prueba'],
-          datasets: [
-            {
-              label: 'Fuerza',
-              data: [fuerzaMins],
-              backgroundColor: MODALITIES['Fuerza'].chartColor,
-              borderRadius: 6
-            },
-            {
-              label: 'Resistencia / Cardio',
-              data: [cardioMins],
-              backgroundColor: MODALITIES['Resistencia / Cardio'].chartColor,
-              borderRadius: 6
-            },
-            {
-              label: 'Flexibilidad',
-              data: [flexMins],
-              backgroundColor: MODALITIES['Flexibilidad'].chartColor,
-              borderRadius: 6
-            }
-          ]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          scales: {
-            x: {
-              stacked: true,
-              grid: { color: 'rgba(51, 65, 85, 0.35)' },
-              ticks: { color: '#94a3b8', font: { family: 'Inter', size: 11 } }
-            },
-            y: {
-              stacked: true,
-              beginAtZero: true,
-              suggestedMax: 60,
-              grid: { color: 'rgba(51, 65, 85, 0.35)' },
-              ticks: { color: '#94a3b8', font: { family: 'Inter', size: 11 } }
-            }
-          },
-          plugins: {
-            legend: {
-              labels: { color: '#cbd5e1', font: { family: 'Inter', size: 11 } }
-            }
-          }
-        }
-      });
+      updateRankingTowers3D(data);
     }
 
     function renderCalendar() {
-      const monthNames = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+      const monthNames = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
       document.getElementById('calMonthTitle').textContent = `${monthNames[calCurrentMonth]} ${calCurrentYear}`;
-
-      const workoutsByDate = {};
-      state.workouts.forEach(w => {
-        if (!workoutsByDate[w.date]) workoutsByDate[w.date] = [];
-        workoutsByDate[w.date].push(w);
-      });
-
-      const commentsByDate = {};
-      state.comments.forEach(c => {
-        if (!commentsByDate[c.date]) commentsByDate[c.date] = [];
-        commentsByDate[c.date].push(c);
-      });
-
-      const firstDay = new Date(calCurrentYear, calCurrentMonth, 1);
-      const startWeekday = (firstDay.getDay() + 6) % 7; // Lunes = 0
+      const filterUser = document.getElementById('calUserFilter').value || 'all';
+      const firstDay = new Date(calCurrentYear, calCurrentMonth, 1).getDay();
+      const offset = (firstDay + 6) % 7;
       const daysInMonth = new Date(calCurrentYear, calCurrentMonth + 1, 0).getDate();
-      const todayStr = getTodayYYYYMMDD();
 
       let html = '';
-      for (let i = 0; i < startWeekday; i++) {
-        html += `<div class="h-14 sm:h-16 rounded-xl bg-slate-950/30 border border-transparent"></div>`;
-      }
-
+      for (let i = 0; i < offset; i++) html += `<div></div>`;
       for (let day = 1; day <= daysInMonth; day++) {
-        const mm = String(calCurrentMonth + 1).padStart(2, '0');
-        const dd = String(day).padStart(2, '0');
-        const dateStr = `${calCurrentYear}-${mm}-${dd}`;
-        const dayWorkouts = workoutsByDate[dateStr] || [];
-        const dayComments = commentsByDate[dateStr] || [];
-        const isSelected = dateStr === calSelectedDate;
-        const isToday = dateStr === todayStr;
-
-        const hasFuerza = dayWorkouts.some(w => w.modality === 'Fuerza');
-        const hasCardio = dayWorkouts.some(w => w.modality === 'Resistencia / Cardio');
-        const hasFlex = dayWorkouts.some(w => w.modality === 'Flexibilidad');
-
-        const dots = [
-          hasFuerza ? '<span class="h-2 w-2 rounded-full bg-amber-400"></span>' : '',
-          hasCardio ? '<span class="h-2 w-2 rounded-full bg-emerald-400"></span>' : '',
-          hasFlex ? '<span class="h-2 w-2 rounded-full bg-purple-400"></span>' : ''
-        ].filter(Boolean).join('');
-
-        const borderClass = isSelected
-          ? 'border-emerald-400 bg-emerald-500/15 ring-1 ring-emerald-400/40'
-          : isToday
-            ? 'border-lime-400/50 bg-slate-950/90'
-            : 'border-slate-800 bg-slate-950/60 hover:border-slate-600';
-
+        const key = `${calCurrentYear}-${String(calCurrentMonth+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+        const acts = state.activities.filter(a => a.date === key && (filterUser === 'all' || a.userId === filterUser));
+        const cmts = state.calendarComments.filter(c => c.date === key && (c.visibility === 'public' || c.userId === activeUserId));
+        const selected = key === calSelectedDate;
+        const dots = acts.slice(0, 3).map(a => `<span class="w-1.5 h-1.5 rounded-full" style="background:${MODALITIES[a.modality].color}"></span>`).join('');
         html += `
-          <button type="button" data-cal-date="${dateStr}" class="cal-day-btn relative flex h-14 sm:h-16 flex-col items-start justify-between rounded-xl border p-1.5 sm:p-2 text-left transition ${borderClass}">
-            <div class="flex w-full items-center justify-between">
-              <span class="text-xs font-bold ${isSelected ? 'text-emerald-300' : isToday ? 'text-lime-400' : 'text-slate-200'}">${day}</span>
-              ${dayComments.length ? '<i data-lucide="message-square" class="h-3 w-3 text-lime-400"></i>' : ''}
-            </div>
-            <div class="flex flex-wrap items-center gap-1">${dots}</div>
-          </button>
-        `;
+          <button data-date="${key}" class="cal-day-btn p-2 rounded-xl border text-left transition min-h-[54px] ${selected ? 'bg-emerald-500/20 border-emerald-400' : 'bg-slate-950 border-slate-800 hover:border-slate-600'}">
+            <div class="text-xs font-semibold ${selected ? 'text-emerald-300' : 'text-slate-200'}">${day}</div>
+            <div class="flex items-center gap-1 mt-1">${dots}${cmts.length ? '<span class="text-[9px] text-lime-400">💬</span>' : ''}</div>
+          </button>`;
       }
-
-      const grid = document.getElementById('calendarGrid');
-      grid.innerHTML = html;
-      grid.querySelectorAll('.cal-day-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          calSelectedDate = btn.dataset.calDate;
-          renderCalendar();
-          lucide.createIcons();
-        });
+      document.getElementById('calGrid').innerHTML = html;
+      document.querySelectorAll('.cal-day-btn').forEach(btn => {
+        btn.addEventListener('click', () => { calSelectedDate = btn.dataset.date; renderCalendar(); });
       });
 
-      // Panel detalle del día
-      document.getElementById('calSelectedDateTitle').textContent = formatDisplayDate(calSelectedDate);
+      document.getElementById('calSelectedTitle').textContent = `Día ${calSelectedDate}`;
+      const dayActs = state.activities.filter(a => a.date === calSelectedDate && (filterUser === 'all' || a.userId === filterUser));
+      document.getElementById('calDayActivities').innerHTML = dayActs.length
+        ? dayActs.map(a => `<div class="p-2 rounded-xl bg-slate-950 border border-slate-800"><strong class="text-white">${escapeHtml(getParticipantById(a.userId).short)}</strong> · ${MODALITIES[a.modality].label} (${a.minutes} min)</div>`).join('')
+        : '<p class="text-slate-500">Sin entrenamientos este día.</p>';
 
-      const selWorkouts = workoutsByDate[calSelectedDate] || [];
-      const calWorkoutsList = document.getElementById('calDayWorkoutsList');
-      if (!selWorkouts.length) {
-        calWorkoutsList.innerHTML = `<p class="text-xs text-slate-500 rounded-xl border border-dashed border-slate-800 bg-slate-950/50 px-3 py-3 text-center">Sin entrenamientos en esta fecha.</p>`;
-      } else {
-        calWorkoutsList.innerHTML = selWorkouts.map(w => {
-          const modInfo = MODALITIES[w.modality] || MODALITIES['Fuerza'];
-          return `
-            <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-xs font-bold text-white">${escapeHtml(w.sport)}</span>
-                <span class="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-bold text-lime-300">${w.minutes} min</span>
-              </div>
-              <span class="mt-1 inline-block rounded border px-1.5 py-0.5 text-[10px] font-semibold ${modInfo.badgeClass}">${escapeHtml(w.modality)}</span>
-              ${w.note ? `<p class="mt-1 text-[11px] text-slate-400 break-words">${escapeHtml(w.note)}</p>` : ''}
-            </div>
-          `;
-        }).join('');
-      }
-
-      const selComments = commentsByDate[calSelectedDate] || [];
-      document.getElementById('calDayCommentsCount').textContent = selComments.length;
-      const calCommentsList = document.getElementById('calDayCommentsList');
-      if (!selComments.length) {
-        calCommentsList.innerHTML = `<p class="text-xs text-slate-500 text-center py-3">Sin comentarios en esta fecha.</p>`;
-      } else {
-        calCommentsList.innerHTML = selComments.map(c => {
-          const visBadge = c.visibility === 'private'
-            ? '<span class="rounded border border-slate-700 bg-slate-800 px-1.5 py-0.5 text-[10px] font-semibold text-slate-300">🔒 Privado</span>'
-            : '<span class="rounded border border-emerald-500/30 bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-300">🌍 Público</span>';
-          return `
-            <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-3 space-y-1.5">
-              <div class="flex items-center justify-between gap-2">
-                <div class="flex items-center gap-1.5">
-                  <span class="text-xs font-bold text-white">Tú</span>
-                  ${visBadge}
-                </div>
-                <button type="button" data-del-comment="${c.id}" class="del-comment-btn text-slate-500 hover:text-rose-400 transition" title="Eliminar">
-                  <i data-lucide="trash-2" class="h-3 w-3"></i>
-                </button>
-              </div>
-              <p class="text-xs text-slate-200 leading-relaxed break-words">${escapeHtml(c.text)}</p>
-            </div>
-          `;
-        }).join('');
-
-        calCommentsList.querySelectorAll('.del-comment-btn').forEach(btn => {
-          btn.addEventListener('click', () => {
-            const id = btn.dataset.delComment;
-            state.comments = state.comments.filter(c => c.id !== id);
-            saveState();
-            renderCalendar();
-            lucide.createIcons();
-          });
-        });
-      }
+      const dayCmts = state.calendarComments.filter(c => c.date === calSelectedDate && (c.visibility === 'public' || c.userId === activeUserId));
+      document.getElementById('calDayComments').innerHTML = dayCmts.length
+        ? dayCmts.map(c => `<div class="p-2 rounded-xl bg-slate-950 border border-slate-800"><div class="flex justify-between text-[10px] text-slate-400 mb-0.5"><span>${escapeHtml(getParticipantById(c.userId).short)}</span><span>${c.visibility === 'public' ? 'Público' : 'Privado'}</span></div><p class="text-slate-200">${escapeHtml(c.text)}</p></div>`).join('')
+        : '<p class="text-slate-500">No hay comentarios aún.</p>';
     }
 
     function renderFeed() {
-      const feedList = document.getElementById('groupFeedList');
-      const items = currentFeedFilter === 'ALL'
-        ? state.workouts
-        : state.workouts.filter(w => w.modality === currentFeedFilter);
+      const mod = document.getElementById('feedModFilter').value;
+      const usr = document.getElementById('feedUserFilter').value;
+      const q = document.getElementById('feedSearch').value.trim().toLowerCase();
+      const sort = document.getElementById('feedSort').value;
 
-      if (!items.length) {
-        feedList.innerHTML = `
-          <div class="rounded-xl border border-dashed border-slate-800 bg-slate-950/50 px-4 py-10 text-center">
-            <i data-lucide="users" class="h-7 w-7 text-slate-600 mx-auto mb-2"></i>
-            <p class="text-xs text-slate-400">Sin actividad reciente en el grupo.</p>
-          </div>
-        `;
-        return;
-      }
+      let list = state.activities.filter(a =>
+        (mod === 'all' || a.modality === mod) &&
+        (usr === 'all' || a.userId === usr) &&
+        (!q || (a.note || '').toLowerCase().includes(q) || getParticipantById(a.userId).name.toLowerCase().includes(q))
+      );
+      list.sort((a, b) => sort === 'duration' ? b.minutes - a.minutes : (b.createdAt || '').localeCompare(a.createdAt || ''));
 
-      const sorted = [...items].sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
-      feedList.innerHTML = sorted.map(w => {
-        const modInfo = MODALITIES[w.modality] || MODALITIES['Fuerza'];
+      document.getElementById('feedList').innerHTML = list.length ? list.map(a => {
+        const reacts = state.reactions[a.id] || {};
         return `
-          <div class="flex items-start gap-3 rounded-xl border border-slate-800 bg-slate-950/60 p-4">
-            <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-xs font-extrabold text-emerald-300">
-              TP
-            </div>
-            <div class="min-w-0 flex-1 space-y-1">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <p class="text-xs text-slate-200"><span class="font-bold text-white">${DEMO_USER_NAME}</span> completó <span class="font-semibold text-emerald-300">${escapeHtml(w.sport)}</span></p>
-                <span class="rounded-lg bg-slate-800 px-2 py-0.5 text-[11px] font-bold text-lime-300">${w.minutes} min</span>
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2">
+            <div class="flex items-center justify-between flex-wrap gap-2">
+              <div class="flex items-center gap-2">
+                <strong class="text-sm text-white">${escapeHtml(getParticipantById(a.userId).name)}</strong>
+                <span class="text-[11px] px-2 py-0.5 rounded-full border ${MODALITIES[a.modality].badge}">${MODALITIES[a.modality].label}</span>
               </div>
-              <div class="flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
-                <span class="rounded border px-1.5 py-0.5 text-[10px] font-semibold ${modInfo.badgeClass}">${escapeHtml(w.modality)}</span>
-                <span>${escapeHtml(w.date)}</span>
-              </div>
-              ${w.note ? `<p class="text-xs text-slate-400 pt-1 break-words">"${escapeHtml(w.note)}"</p>` : ''}
+              <span class="text-xs text-slate-400">${a.date} · <strong class="text-emerald-400">${a.minutes} min</strong></span>
             </div>
-          </div>
-        `;
+            ${a.note ? `<p class="text-xs text-slate-300">${escapeHtml(a.note)}</p>` : ''}
+            <div class="flex items-center gap-2 pt-1">
+              ${REACTION_EMOJIS.map(e => `<button data-id="${a.id}" data-emoji="${e}" class="react-btn px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-800 hover:border-emerald-400 text-xs">${e} ${reacts[e] || 0}</button>`).join('')}
+            </div>
+          </div>`;
+      }).join('') : '<div class="bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center text-xs text-slate-500">Todavía no hay actividades. Registra una en <strong>Mi Progreso</strong> o pulsa <strong>+ Simular actividad de otro</strong>.</div>';
+
+      document.querySelectorAll('.react-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.id, emoji = btn.dataset.emoji;
+          if (!state.reactions[id]) state.reactions[id] = {};
+          state.reactions[id][emoji] = (state.reactions[id][emoji] || 0) + 1;
+          saveState();
+          renderFeed();
+        });
+      });
+    }
+
+    function renderAvatarSection() {
+      const av = getUserAvatar(activeUserId);
+      const stats = getUserAchievementStats(activeUserId);
+      const unlockedCount = AVATAR_ITEMS.filter(i => i.check(stats).unlocked).length;
+      document.getElementById('avatarUnlockedBadge').textContent = `${unlockedCount}/${AVATAR_ITEMS.length} desbloqueados`;
+
+      document.querySelectorAll('.gender-btn').forEach(btn => {
+        const active = btn.dataset.gender === av.gender;
+        btn.className = `gender-btn py-2 rounded-xl text-xs font-bold border transition ${active ? 'bg-emerald-500 text-slate-950 border-emerald-400' : 'bg-slate-950 text-slate-300 border-slate-800 hover:border-slate-600'}`;
+      });
+
+      document.getElementById('avatarSkinPicker').innerHTML = AVATAR_SKIN_TONES.map(hex =>
+        `<button data-skin="${hex}" class="skin-btn w-7 h-7 rounded-full border-2 ${av.skin === hex ? 'border-emerald-400 scale-110' : 'border-slate-700'}" style="background:${hex}"></button>`
+      ).join('');
+      document.querySelectorAll('.skin-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.avatars[activeUserId] = { ...getUserAvatar(activeUserId), skin: btn.dataset.skin };
+          saveState(); renderAvatarSection();
+        });
+      });
+
+      document.getElementById('avatarHairPicker').innerHTML = AVATAR_HAIR_COLORS.map(hex =>
+        `<button data-hair="${hex}" class="hair-btn w-7 h-7 rounded-full border-2 ${av.hair === hex ? 'border-emerald-400 scale-110' : 'border-slate-700'}" style="background:${hex}"></button>`
+      ).join('');
+      document.querySelectorAll('.hair-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.avatars[activeUserId] = { ...getUserAvatar(activeUserId), hair: btn.dataset.hair };
+          saveState(); renderAvatarSection();
+        });
+      });
+
+      const items = AVATAR_ITEMS.filter(i => i.category === currentWardrobeCat);
+      document.getElementById('wardrobeGrid').innerHTML = items.map(item => {
+        const res = item.check(stats);
+        const equipped = av[item.category] === item.id;
+        return `
+          <div class="p-3 rounded-2xl bg-slate-950 border ${equipped ? 'border-emerald-400' : 'border-slate-800'} flex flex-col justify-between gap-2">
+            <div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-white">${escapeHtml(item.name)}</span>
+                <span class="w-4 h-4 rounded-full border border-slate-700" style="background:${item.color}"></span>
+              </div>
+              <p class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(item.requirement)} (${res.current}/${res.target})</p>
+            </div>
+            <button data-item="${item.id}" class="equip-btn w-full py-1.5 rounded-xl text-xs font-bold transition ${equipped ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : res.unlocked ? 'bg-emerald-500 text-slate-950 hover:opacity-90' : 'bg-slate-800 text-slate-500 cursor-not-allowed'}" ${res.unlocked ? '' : 'disabled'}>
+              ${equipped ? 'Equipado' : res.unlocked ? 'Equipar' : 'Bloqueado'}
+            </button>
+          </div>`;
       }).join('');
+
+      document.querySelectorAll('.equip-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const item = AVATAR_ITEMS.find(i => i.id === btn.dataset.item);
+          if (!item) return;
+          state.avatars[activeUserId] = { ...getUserAvatar(activeUserId), [item.category]: item.id };
+          saveState(); renderAvatarSection();
+        });
+      });
+
+      if (avatarViewers.main) { avatarViewers.main.resize(); avatarViewers.main.update(av); }
+      if (avatarViewers.login) { avatarViewers.login.resize(); avatarViewers.login.update(av); }
+    }
+
+    function renderAll() {
+      renderUserSelectors();
+      renderNotifications();
+      renderProgress();
+      renderRankings();
+      renderCalendar();
+      renderFeed();
+      renderAvatarSection();
     }
 
     // =========================================================================
-    // EVENTOS E INTERACCIONES
+    // 5. EVENTOS E INICIALIZACIÓN
     // =========================================================================
-    function syncSportOptions() {
-      const mod = document.getElementById('wModality').value;
-      const sportSelect = document.getElementById('wSport');
-      const sports = MODALITIES[mod]?.sports || ['Otro'];
-      sportSelect.innerHTML = sports.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
-    }
+    document.getElementById('actDate').value = getTodayYYYYMMDD();
 
-    // Cambio de pestañas principales
     document.querySelectorAll('.tab-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         const target = btn.dataset.tab;
-        document.querySelectorAll('.tab-btn').forEach(b => {
-          b.className = 'tab-btn rounded-xl bg-slate-900 border border-slate-800 px-4 py-2 text-xs sm:text-sm font-medium text-slate-400 hover:text-slate-200 hover:border-slate-700 transition flex items-center gap-2';
-        });
-        btn.className = 'tab-btn rounded-xl bg-emerald-500/15 border border-emerald-500/40 px-4 py-2 text-xs sm:text-sm font-semibold text-emerald-300 transition flex items-center gap-2';
-
         document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
-        document.getElementById(`tab-${target}`).classList.remove('hidden');
-
-        if (target === 'ranking') {
-          renderRanking();
-          lucide.createIcons();
-        }
+        document.getElementById(`tab-${target}`)?.classList.remove('hidden');
+        document.querySelectorAll('.tab-btn').forEach(b => {
+          b.className = b.dataset.tab === target
+            ? 'tab-btn px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition bg-emerald-500 text-slate-950'
+            : 'tab-btn px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition text-slate-400 hover:text-white hover:bg-slate-900';
+        });
+        if (target === 'avatar') setTimeout(() => avatarViewers.main?.resize(), 50);
+        if (target === 'rankings') setTimeout(() => renderRankings(), 50);
       });
     });
 
-    // Sub-pestañas de Rankings
-    document.querySelectorAll('.rank-tab-btn').forEach(btn => {
+    document.getElementById('activeUserSelect').addEventListener('change', e => {
+      activeUserId = e.target.value;
+      renderAll();
+    });
+
+    document.getElementById('notifBtn').addEventListener('click', () => {
+      document.getElementById('notifDropdown').classList.toggle('hidden');
+    });
+    document.getElementById('clearNotifsBtn').addEventListener('click', () => {
+      state.notifications = state.notifications.filter(n => n.actorId === activeUserId);
+      saveState(); renderNotifications();
+    });
+
+    document.getElementById('activityForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const modality = document.getElementById('actModality').value;
+      const minutes = Number(document.getElementById('actMinutes').value || 0);
+      const date = document.getElementById('actDate').value || getTodayYYYYMMDD();
+      const note = document.getElementById('actNote').value.trim();
+      state.activities.unshift({ id: 'a' + Date.now(), userId: activeUserId, modality, minutes, date, note, createdAt: new Date().toISOString() });
+      saveState();
+      addNotification(activeUserId, `${getParticipantById(activeUserId).name} completó ${minutes} min de ${MODALITIES[modality].label}`);
+      document.getElementById('actNote').value = '';
+      renderAll();
+    });
+
+    document.querySelectorAll('.rank-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         currentRankingMode = btn.dataset.rank;
-        document.querySelectorAll('.rank-tab-btn').forEach(b => {
-          b.className = 'rank-tab-btn rounded-lg text-slate-400 border border-transparent hover:text-slate-200 px-3 py-1.5 text-xs font-medium transition';
+        document.querySelectorAll('.rank-btn').forEach(b => {
+          b.className = b.dataset.rank === currentRankingMode
+            ? 'rank-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-500 text-slate-950'
+            : 'rank-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 text-slate-300 border border-slate-800';
         });
-        btn.className = 'rank-tab-btn rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-3 py-1.5 text-xs font-semibold transition';
-        renderRanking();
-        lucide.createIcons();
+        renderRankings();
       });
     });
 
-    // Filtros del Feed
-    document.querySelectorAll('.feed-filter-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        currentFeedFilter = btn.dataset.feedFilter;
-        document.querySelectorAll('.feed-filter-btn').forEach(b => {
-          b.className = 'feed-filter-btn rounded-xl bg-slate-950 border border-slate-800 px-3 py-1.5 text-xs font-medium text-slate-400 hover:text-slate-200 transition';
-        });
-        btn.className = 'feed-filter-btn rounded-xl bg-emerald-500/20 border border-emerald-500/30 px-3 py-1.5 text-xs font-semibold text-emerald-300 transition';
-        renderFeed();
-        lucide.createIcons();
-      });
+    document.getElementById('calPrevMonthBtn')?.addEventListener('click', () => {
+      calCurrentMonth--; if (calCurrentMonth < 0) { calCurrentMonth = 11; calCurrentYear--; } renderCalendar();
     });
-
-    // Modalidad -> Deportes dinámicos
-    document.getElementById('wModality').addEventListener('change', syncSportOptions);
-
-    // Botones rápidos de minutos (+15, +30, +45, +60)
-    document.querySelectorAll('.quick-min-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const input = document.getElementById('wMinutes');
-        const current = parseInt(input.value, 10) || 0;
-        input.value = Math.min(600, current + parseInt(btn.dataset.addMin, 10));
-      });
+    document.getElementById('calNextMonthBtn')?.addEventListener('click', () => {
+      calCurrentMonth++; if (calCurrentMonth > 11) { calCurrentMonth = 0; calCurrentYear++; } renderCalendar();
     });
-
-    // Guardar entrenamiento de prueba
-    document.getElementById('workoutForm').addEventListener('submit', (e) => {
+    document.getElementById('calTodayBtn')?.addEventListener('click', () => {
+      const t = new Date(); calCurrentYear = t.getFullYear(); calCurrentMonth = t.getMonth(); calSelectedDate = getTodayYYYYMMDD(); renderCalendar();
+    });
+    document.getElementById('calUserFilter')?.addEventListener('change', renderCalendar);
+    document.getElementById('calCommentForm')?.addEventListener('submit', e => {
       e.preventDefault();
-      const date = document.getElementById('wDate').value || getTodayYYYYMMDD();
-      const modality = document.getElementById('wModality').value;
-      const sport = document.getElementById('wSport').value;
-      const minutes = parseInt(document.getElementById('wMinutes').value, 10);
-      const note = document.getElementById('wNote').value.trim();
-
-      if (!minutes || minutes <= 0) return;
-
-      const workout = {
-        id: 'w-' + Date.now(),
-        date,
-        modality,
-        sport,
-        minutes,
-        note,
-        createdAtMs: Date.now()
-      };
-
-      state.workouts.push(workout);
-      saveState();
-      document.getElementById('wMinutes').value = '';
-      document.getElementById('wNote').value = '';
-
-      addNotification(`Actividad registrada: ${sport} (${modality}) • ${minutes} min el ${date}`);
-      renderAll();
-    });
-
-    // Navegación del calendario
-    document.getElementById('calPrevMonthBtn').addEventListener('click', () => {
-      calCurrentMonth -= 1;
-      if (calCurrentMonth < 0) {
-        calCurrentMonth = 11;
-        calCurrentYear -= 1;
-      }
-      renderCalendar();
-      lucide.createIcons();
-    });
-
-    document.getElementById('calNextMonthBtn').addEventListener('click', () => {
-      calCurrentMonth += 1;
-      if (calCurrentMonth > 11) {
-        calCurrentMonth = 0;
-        calCurrentYear += 1;
-      }
-      renderCalendar();
-      lucide.createIcons();
-    });
-
-    document.getElementById('calTodayBtn').addEventListener('click', () => {
-      const now = new Date();
-      calCurrentYear = now.getFullYear();
-      calCurrentMonth = now.getMonth();
-      calSelectedDate = getTodayYYYYMMDD();
-      renderCalendar();
-      lucide.createIcons();
-    });
-
-    // Guardar comentario en el calendario
-    document.getElementById('calCommentForm').addEventListener('submit', (e) => {
-      e.preventDefault();
-      const visibility = document.getElementById('calCommentVisibility').value;
       const text = document.getElementById('calCommentText').value.trim();
+      const visibility = document.getElementById('calCommentVisibility').value;
       if (!text) return;
-
-      state.comments.push({
-        id: 'c-' + Date.now(),
-        date: calSelectedDate,
-        visibility,
-        text,
-        createdAtMs: Date.now()
-      });
+      state.calendarComments.push({ id: 'c' + Date.now(), userId: activeUserId, date: calSelectedDate, text, visibility });
       saveState();
+      if (visibility === 'public') addNotification(activeUserId, `${getParticipantById(activeUserId).short} comentó en el ${calSelectedDate}: "${text}"`);
       document.getElementById('calCommentText').value = '';
-
-      if (visibility === 'public') {
-        addNotification(`Nuevo comentario público en el calendario (${calSelectedDate})`);
-      } else {
-        showToast('Comentario privado guardado para ti.');
-      }
-
       renderCalendar();
-      lucide.createIcons();
     });
 
-    // Campana desplegable
-    const notifBellBtn = document.getElementById('notifBellBtn');
-    const notifDropdown = document.getElementById('notifDropdown');
-
-    notifBellBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      notifDropdown.classList.toggle('hidden');
-    });
-
-    document.getElementById('markAllReadBtn').addEventListener('click', () => {
-      state.unreadCount = 0;
+    ['feedModFilter', 'feedUserFilter', 'feedSort'].forEach(id => document.getElementById(id).addEventListener('change', renderFeed));
+    document.getElementById('feedSearch').addEventListener('input', renderFeed);
+    document.getElementById('simulateOtherBtn').addEventListener('click', () => {
+      const others = PARTICIPANTS.filter(p => p.id !== activeUserId);
+      const actor = others[Math.floor(Math.random() * others.length)];
+      const mods = Object.keys(MODALITIES);
+      const modality = mods[Math.floor(Math.random() * mods.length)];
+      const minutes = 30 + Math.floor(Math.random() * 45);
+      state.activities.unshift({ id: 'a' + Date.now(), userId: actor.id, modality, minutes, date: getTodayYYYYMMDD(), note: 'Entrenamiento simulado del grupo', createdAt: new Date().toISOString() });
       saveState();
-      renderNotifications();
-      lucide.createIcons();
+      addNotification(actor.id, `${actor.name} registró ${minutes} min de ${MODALITIES[modality].label}`);
+      renderAll();
     });
 
-    document.addEventListener('click', (e) => {
-      if (!document.getElementById('notifWrapper').contains(e.target)) {
-        notifDropdown.classList.add('hidden');
+    document.querySelectorAll('.gender-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.avatars[activeUserId] = { ...getUserAvatar(activeUserId), gender: btn.dataset.gender };
+        saveState(); renderAvatarSection();
+      });
+    });
+    document.querySelectorAll('.wcat-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentWardrobeCat = btn.dataset.wcat;
+        document.querySelectorAll('.wcat-btn').forEach(b => {
+          b.className = b.dataset.wcat === currentWardrobeCat
+            ? 'wcat-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-500 text-slate-950'
+            : 'wcat-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300';
+        });
+        renderAvatarSection();
+      });
+    });
+
+    // Eventos del cargador de modelos 3D externos (.glb / .gltf)
+    document.getElementById('loadGlbUrlBtn')?.addEventListener('click', () => {
+      const url = document.getElementById('glbUrlInput').value.trim();
+      if (!url) return;
+      state.avatars[activeUserId] = { ...getUserAvatar(activeUserId), customGlbUrl: url };
+      saveState();
+      renderAvatarSection();
+    });
+    document.getElementById('loadSampleGlbBtn')?.addEventListener('click', () => {
+      document.getElementById('glbUrlInput').value = SAMPLE_GLB_URL;
+      state.avatars[activeUserId] = { ...getUserAvatar(activeUserId), customGlbUrl: SAMPLE_GLB_URL };
+      saveState();
+      renderAvatarSection();
+    });
+    document.getElementById('loadLocalGltfBtn')?.addEventListener('click', () => {
+      document.getElementById('glbUrlInput').value = LOCAL_GLTF_URL;
+      state.avatars[activeUserId] = { ...getUserAvatar(activeUserId), customGlbUrl: LOCAL_GLTF_URL };
+      saveState();
+      renderAvatarSection();
+    });
+    document.getElementById('glbFileInput')?.addEventListener('change', e => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const objUrl = URL.createObjectURL(file);
+      state.avatars[activeUserId] = { ...getUserAvatar(activeUserId), customGlbUrl: objUrl };
+      renderAvatarSection();
+    });
+    document.getElementById('resetToChibiBtn')?.addEventListener('click', () => {
+      const current = getUserAvatar(activeUserId);
+      delete current.customGlbUrl;
+      state.avatars[activeUserId] = current;
+      saveState();
+      document.getElementById('glbUrlInput').value = '';
+      renderAvatarSection();
+    });
+
+    // Alternar entre el visor Three.js y el embed de Sketchfab
+    document.getElementById('toggleSketchfabBtn')?.addEventListener('click', () => {
+      const embed = document.getElementById('sketchfabEmbedContainer');
+      const hint = document.getElementById('avatarDragHint');
+      const btn = document.getElementById('toggleSketchfabBtn');
+      const isHidden = embed.classList.contains('hidden');
+      if (isHidden) {
+        embed.classList.remove('hidden');
+        hint?.classList.add('hidden');
+        btn.textContent = 'Ver Three.js';
+      } else {
+        embed.classList.add('hidden');
+        hint?.classList.remove('hidden');
+        btn.textContent = 'Ver Sketchfab';
+        avatarViewers.main?.resize();
       }
     });
 
-    // Reiniciar vista vacía
-    document.getElementById('resetDemoBtn').addEventListener('click', () => {
-      state = { workouts: [], comments: [], notifications: [], unreadCount: 0 };
-      saveState();
-      renderAll();
-      showToast('Vista previa reiniciada a estado vacío.');
-    });
+    // Modal Login / Avatar
+    const openLogin = () => {
+      document.getElementById('loginModal').classList.remove('hidden');
+      document.getElementById('loginUserList').innerHTML = PARTICIPANTS.map(p => `
+        <button data-uid="${p.id}" class="login-pick w-full text-left px-3 py-2 rounded-xl border text-xs font-semibold transition ${p.id === activeUserId ? 'bg-emerald-500/20 border-emerald-400 text-emerald-300' : 'bg-slate-950 border-slate-800 text-slate-300 hover:border-slate-600'}">
+          ${escapeHtml(p.name)}
+        </button>`).join('');
+      document.querySelectorAll('.login-pick').forEach(btn => {
+        btn.addEventListener('click', () => { activeUserId = btn.dataset.uid; renderAll(); openLogin(); });
+      });
+      setTimeout(() => { avatarViewers.login?.resize(); avatarViewers.login?.update(getUserAvatar(activeUserId)); }, 50);
+    };
+    document.getElementById('openLoginModalBtn').addEventListener('click', openLogin);
+    document.getElementById('closeLoginModalBtn').addEventListener('click', () => document.getElementById('loginModal').classList.add('hidden'));
+    document.getElementById('enterAppFromLoginBtn').addEventListener('click', () => document.getElementById('loginModal').classList.add('hidden'));
 
-    // Inicialización al cargar
-    window.addEventListener('DOMContentLoaded', () => {
-      loadState();
-      document.getElementById('wDate').value = getTodayYYYYMMDD();
-      syncSportOptions();
+    window.onload = () => {
+      avatarViewers.main = initAvatarViewer('avatar3dCanvas');
+      avatarViewers.login = initAvatarViewer('loginAvatarCanvas');
       renderAll();
-    });
+    };
   </script>
 </body>
 </html>
